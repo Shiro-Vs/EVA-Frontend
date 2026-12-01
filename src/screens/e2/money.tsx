@@ -384,6 +384,7 @@ export function OperationNewScreen() {
   const [autoAssignedLabel, setAutoAssignedLabel] = useState<string | null>(null);
   const [smartSuggestions, setSmartSuggestions] = useState<SmartCategorySuggestion[]>([]);
   const [suggestingAi, setSuggestingAi] = useState(false);
+  const [noMatchFor, setNoMatchFor] = useState<string | null>(null);
   const suggestSeq = useRef(0);
   const [conflict, setConflict] = useState<{ eaten: string; goals: Array<{ goalId: string; name: string; reserved: string }> } | null>(null);
   const [deduct, setDeduct] = useState<Record<string, string>>({});
@@ -399,6 +400,7 @@ export function OperationNewScreen() {
     if (kind === "transfer" || clean.length < 2) {
       setSmartSuggestions([]);
       setSuggestingAi(false);
+      setNoMatchFor(null);
       if (!manualCategory) {
         setAutoAssignedLabel(null);
       }
@@ -408,6 +410,7 @@ export function OperationNewScreen() {
     // Capa 1: instantánea en el teléfono contra nombres de categorías y subcategorías.
     const local = matchCategoriesLocal(clean, categoriesQ.data ?? []);
     setSmartSuggestions(local.suggestions);
+    setNoMatchFor(null);
 
     if (autoCategorize && !manualCategory && local.autoAssign) {
       setCategoryId(local.autoAssign.categoryId);
@@ -429,6 +432,7 @@ export function OperationNewScreen() {
         if (mine !== suggestSeq.current) return;
         const merged = res.suggestions.length > 0 ? res.suggestions : local.suggestions;
         setSmartSuggestions(merged);
+        setNoMatchFor(merged.length === 0 && clean.length >= 3 ? clean : null);
         if (autoCategorize && !manualCategory) {
           if (res.autoAssign) {
             setCategoryId(res.autoAssign.categoryId);
@@ -440,6 +444,9 @@ export function OperationNewScreen() {
         }
       } catch {
         // Silencioso: si falla red o IA, quedan las sugerencias locales.
+        if (mine === suggestSeq.current && local.suggestions.length === 0 && clean.length >= 3) {
+          setNoMatchFor(clean);
+        }
       } finally {
         if (mine === suggestSeq.current) setSuggestingAi(false);
       }
@@ -682,6 +689,12 @@ export function OperationNewScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
                 <Ionicons name="sparkles-outline" size={13} color={colors.muted} />
                 <Text style={{ color: colors.muted, fontSize: 12, fontFamily: "Asap" }}>Buscando categoría…</Text>
+              </View>
+            )}
+            {kind !== "transfer" && !suggestingAi && noMatchFor === description.trim() && smartSuggestions.length === 0 && !categoryId && (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
+                <Ionicons name="information-circle-outline" size={14} color={colors.muted} />
+                <Text style={{ color: colors.muted, fontSize: 12, fontFamily: "Asap" }}>Sin coincidencia — elige una categoría si quieres</Text>
               </View>
             )}
             {kind !== "transfer" && smartSuggestions.filter((s) => s.categoryId !== categoryId).length > 0 && (
