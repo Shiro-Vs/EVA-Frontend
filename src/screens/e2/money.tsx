@@ -223,6 +223,29 @@ export function OperationScreen() {
         <Card>
           <Txt bold size={14} style={{ marginBottom: 4 }}>Revertir movimiento</Txt>
           <ReasonField value={reason} onChange={(v) => { setReason(v); reverse.resetKey(); }} label="Motivo de la reversión" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: -2 }}>
+            {["Me confundí", "Duplicado"].map((preset) => {
+              const on = reason.trim() === preset;
+              return (
+                <TouchableOpacity
+                  key={preset}
+                  onPress={() => { setReason(preset); reverse.resetKey(); }}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  style={{
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                    borderRadius: 99,
+                    backgroundColor: on ? colors.primarySurface : `${colors.text}08`,
+                  }}
+                >
+                  <Text style={{ color: on ? colors.onPrimary : colors.textSecondary, fontSize: 12, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+                    {preset}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
           <DateField label="Fecha de la reversión" value={date} optional onChange={(v) => { setDate(v); reverse.resetKey(); }} />
           <Notice tone="info">Se crea la operación contraria; la original queda marcada como revertida y no se borra. Revertir no es devolver dinero.</Notice>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
@@ -265,6 +288,7 @@ export function OperationScreen() {
 /** Corregir una operación: importe, cuenta(s) y fecha; revierte la original y registra la corregida. */
 export function OperationCorrectScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const done = useDone();
   const op = useAsync(() => api.operation(id), [id]);
@@ -304,6 +328,29 @@ export function OperationCorrectScreen() {
         {transfer && <AccountPicker label="Cuenta de destino" value={to} onChange={touch(setTo)} exclude={from} />}
         <DateField label="Fecha" value={date ?? o.occurredOn} onChange={touch(setDate)} />
         <ReasonField value={reason} onChange={(v) => { setReason(v); flow.invalidate(); }} label="Motivo de la corrección" />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: -2 }}>
+          {["Me confundí", "Monto equivocado", "Cuenta equivocada", "Fecha equivocada"].map((preset) => {
+            const on = reason.trim() === preset;
+            return (
+              <TouchableOpacity
+                key={preset}
+                onPress={() => { setReason(preset); flow.invalidate(); }}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                style={{
+                  paddingHorizontal: 11,
+                  paddingVertical: 6,
+                  borderRadius: 99,
+                  backgroundColor: on ? colors.primarySurface : `${colors.text}08`,
+                }}
+              >
+                <Text style={{ color: on ? colors.onPrimary : colors.textSecondary, fontSize: 12, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+                  {preset}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </Card>
       <Notice tone="info">Se revierte el movimiento original y se registra uno nuevo con estos datos, en una sola operación. No se registra ninguna devolución de dinero.</Notice>
       <FlowResult flow={flow} hide={["willCreate", "note"]} />
@@ -661,6 +708,7 @@ export function ReceiptDetailScreen() {
 /** Corregir un cobro: nuevo importe, cuenta, fecha y/o reparto. Solo se envía lo que cambió. */
 export function ReceiptCorrectScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors } = useAppTheme();
   const done = useDone();
   const rc = useAsync(() => api.receipt(id), [id]);
   const op = useAsync(async () => (rc.data ? api.operation(rc.data.operationId) : null), [rc.data?.operationId]);
@@ -716,6 +764,29 @@ export function ReceiptCorrectScreen() {
         <AccountPicker label="Entró a" value={account} onChange={touch(setAccount)} />
         <DateField label="Fecha del cobro" value={date ?? r.receivedOn} onChange={touch(setDate)} />
         <ReasonField value={reason} onChange={(v) => { setReason(v); flow.invalidate(); }} label="Motivo de la corrección" />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: -2 }}>
+          {["Me confundí", "Monto equivocado", "Cuenta equivocada", "Fecha equivocada"].map((preset) => {
+            const on = reason.trim() === preset;
+            return (
+              <TouchableOpacity
+                key={preset}
+                onPress={() => { setReason(preset); flow.invalidate(); }}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                style={{
+                  paddingHorizontal: 11,
+                  paddingVertical: 6,
+                  borderRadius: 99,
+                  backgroundColor: on ? colors.primarySurface : `${colors.text}08`,
+                }}
+              >
+                <Text style={{ color: on ? colors.onPrimary : colors.textSecondary, fontSize: 12, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+                  {preset}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </Card>
       <Heading>Reparto</Heading>
       <Txt size={12} muted>Si cambias el importe y el reparto anterior ya no cabe, la vista previa te lo dirá: ajusta aquí cuánto va a cada deuda.</Txt>
