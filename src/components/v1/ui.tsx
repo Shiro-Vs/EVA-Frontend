@@ -46,7 +46,7 @@ export function Screen({ title, children, back = true, right, footer, subtitle, 
       <ScrollView
         ref={scrollRef}
         scrollEnabled={scrollEnabled}
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: footer ? 16 : 120, gap: 12 }}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: footer ? 16 : 120, gap: 12 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets

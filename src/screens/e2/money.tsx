@@ -474,7 +474,7 @@ export function OperationNewScreen() {
 
       {/* Subtipo rápido y opcional (despliegue progresivo sin salir de la pantalla) */}
       {kind === "expense" && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24 }} contentContainerStyle={{ paddingHorizontal: 24, gap: 6 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 24, gap: 6, alignItems: "center" }}>
           {EXPENSE_SUBS.map((opt) => {
             const on = expenseSub === opt.id;
             return (
@@ -505,7 +505,7 @@ export function OperationNewScreen() {
       )}
 
       {kind === "income" && INCOME_SUBS.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24 }} contentContainerStyle={{ paddingHorizontal: 24, gap: 6 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 24, gap: 6, alignItems: "center" }}>
           {INCOME_SUBS.map((opt) => {
             const on = incomeSub === opt.id;
             return (
