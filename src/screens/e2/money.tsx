@@ -3,7 +3,7 @@ import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
-import type { Account } from "../../api/types";
+import type { Account, SmartCategorySuggestion } from "../../api/types";
 import { ApiError } from "../../api/http";
 import { AccountPicker, CategoryPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
 import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Money, Notice, Screen, Txt, SwitchRow } from "../../components/v1/ui";
@@ -12,6 +12,7 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
+import { matchCategoriesLocal } from "../../utils/categoryMatch";
 import { humanDate, humanRange, isIsoDate } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
 import {
@@ -367,6 +368,8 @@ export function OperationNewScreen() {
   const initialKind: "income" | "expense" | "transfer" =
     params.kind === "income" || params.kind === "transfer" ? params.kind : "expense";
   const contacts = useAsync(() => api.contacts(), []);
+  const categoriesQ = useAsync(() => api.categories("active"), []);
+  const prefsQ = useAsync(() => api.preferences().catch(() => null), []);
   const [kind, setKind] = useState<"income" | "expense" | "transfer">(initialKind);
   const [expenseSub, setExpenseSub] = useState<ExpenseSubtype>("normal");
   const [incomeSub, setIncomeSub] = useState<IncomeSubtype>("normal");
@@ -377,7 +380,9 @@ export function OperationNewScreen() {
   const [description, setDescription] = useState("");
   const [contactId, setContactId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [suggestedCat, setSuggestedCat] = useState<{ categoryId: string; categoryName: string; ruleName: string } | null>(null);
+  const [manualCategory, setManualCategory] = useState(false);
+  const [autoAssignedLabel, setAutoAssignedLabel] = useState<string | null>(null);
+  const [smartSuggestions, setSmartSuggestions] = useState<SmartCategorySuggestion[]>([]);
   const suggestSeq = useRef(0);
   const [conflict, setConflict] = useState<{ eaten: string; goals: Array<{ goalId: string; name: string; reserved: string }> } | null>(null);
   const [deduct, setDeduct] = useState<Record<string, string>>({});
@@ -385,31 +390,56 @@ export function OperationNewScreen() {
   const [impactId, setImpactId] = useState("");
   const [impact, setImpact] = useState<Array<Record<string, any>> | null>(null);
   const normAmount = normalizeMoneyInput(amount);
+  const autoCategorize = prefsQ.data?.categorization?.autoCategorize ?? false;
 
-  // Sugerencia automática de categoría según tus reglas activas (sin cambiar tu elección manual).
+  // Sugerencia híbrida (Capa 1 local 0 ms + Capa 2 historial e IA Gemini como respaldo).
   useEffect(() => {
-    setSuggestedCat(null);
-    if (kind === "transfer" || !from || categoryId) return;
-    if (!description.trim() && (!normAmount || cmpMoney(normAmount, "0.00") <= 0)) return;
+    const clean = description.trim();
+    if (kind === "transfer" || clean.length < 2) {
+      setSmartSuggestions([]);
+      if (!manualCategory) {
+        setAutoAssignedLabel(null);
+      }
+      return;
+    }
+
+    // Capa 1: instantánea en el teléfono contra nombres de categorías y subcategorías.
+    const local = matchCategoriesLocal(clean, categoriesQ.data ?? []);
+    setSmartSuggestions(local.suggestions);
+
+    if (autoCategorize && !manualCategory && local.autoAssign) {
+      setCategoryId(local.autoAssign.categoryId);
+      setAutoAssignedLabel(local.autoAssign.label);
+      return;
+    }
+
+    // Capa 2: consulta historial del usuario + IA Gemini solo si no hubo coincidencia fuerte local.
     const mine = ++suggestSeq.current;
     const t = setTimeout(async () => {
       try {
-        const res = await api.suggestCategory({
-          accountId: from,
+        const res = await api.suggestSmartCategories({
+          text: clean,
           direction: kind,
-          amount: normAmount && cmpMoney(normAmount, "0.00") > 0 ? normAmount : "1.00",
-          ...(description.trim() ? { text: description.trim() } : {}),
+          useAi: true,
         });
-        const applied = res?.applied as { categoryId?: string; categoryName?: string; ruleName?: string } | null | undefined;
-        if (mine === suggestSeq.current && applied?.categoryId && applied.categoryName) {
-          setSuggestedCat({ categoryId: applied.categoryId, categoryName: applied.categoryName, ruleName: applied.ruleName ?? "Regla" });
+        if (mine !== suggestSeq.current) return;
+        const merged = res.suggestions.length > 0 ? res.suggestions : local.suggestions;
+        setSmartSuggestions(merged);
+        if (autoCategorize && !manualCategory) {
+          if (res.autoAssign) {
+            setCategoryId(res.autoAssign.categoryId);
+            setAutoAssignedLabel(res.autoAssign.label);
+          } else {
+            setCategoryId(null);
+            setAutoAssignedLabel(null);
+          }
         }
       } catch {
-        // Silencioso: es solo una ayuda opcional.
+        // Silencioso: si falla red o IA, quedan las sugerencias locales.
       }
-    }, 450);
+    }, 550);
     return () => clearTimeout(t);
-  }, [kind, from, normAmount, description, categoryId]);
+  }, [kind, description, categoriesQ.data, autoCategorize, manualCategory]);
 
   const create = useSubmit(async (key: string) => {
     const deductions = Object.entries(deduct).map(([goalId, v]) => ({ goalId, amount: normalizeMoneyInput(v) })).filter((d): d is { goalId: string; amount: string } => !!d.amount && d.amount !== "0.00");
@@ -607,20 +637,74 @@ export function OperationNewScreen() {
             <MoneyField label="Importe" value={amount} onChange={touch(setAmount)} />
             <DateField label="Fecha (hoy si la dejas vacía)" value={date} optional onChange={touch(setDate)} />
             <Field label="Descripción (opcional)" value={description} onChangeText={touch(setDescription)} placeholder="Ej. Almuerzo, supermercado, sueldo…" autoCapitalize="sentences" maxLength={200} />
-            {kind !== "transfer" && <CategoryPicker value={categoryId} onChange={touch(setCategoryId)} />}
-            {kind !== "transfer" && suggestedCat && !categoryId && (
-              <TouchableOpacity
-                onPress={() => { setCategoryId(suggestedCat.categoryId); setSuggestedCat(null); create.resetKey(); }}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: `${colors.primary}12`, borderWidth: 1, borderColor: `${colors.primary}30` }}
-              >
-                <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
-                <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 12, fontFamily: "Asap" }}>
-                  Sugerida por «{suggestedCat.ruleName}»: <Text style={{ fontFamily: "AsapBold" }}>{suggestedCat.categoryName}</Text>
-                </Text>
-                <Text style={{ color: colors.primary, fontSize: 12, fontFamily: "AsapBold" }}>Usar</Text>
-              </TouchableOpacity>
+            {kind !== "transfer" && (
+              <CategoryPicker
+                value={categoryId}
+                onChange={(v) => {
+                  setCategoryId(v);
+                  setManualCategory(v !== null);
+                  setAutoAssignedLabel(null);
+                  create.resetKey();
+                }}
+              />
+            )}
+            {kind !== "transfer" && autoAssignedLabel && categoryId && (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 12, backgroundColor: `${colors.primary}12` }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+                  <Ionicons name="sparkles-outline" size={14} color={colors.primary} />
+                  <Text numberOfLines={1} style={{ flex: 1, color: colors.textSecondary, fontSize: 12, fontFamily: "Asap" }}>
+                    Auto: <Text style={{ color: colors.text, fontFamily: "AsapBold" }}>{autoAssignedLabel}</Text>
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    setCategoryId(null);
+                    setManualCategory(true);
+                    setAutoAssignedLabel(null);
+                    create.resetKey();
+                  }}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                >
+                  <Text style={{ color: colors.primary, fontSize: 12, fontFamily: "AsapBold" }}>Quitar</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            {kind !== "transfer" && smartSuggestions.filter((s) => s.categoryId !== categoryId).length > 0 && (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {smartSuggestions
+                  .filter((s) => s.categoryId !== categoryId)
+                  .map((s) => (
+                    <TouchableOpacity
+                      key={s.categoryId}
+                      onPress={() => {
+                        setCategoryId(s.categoryId);
+                        setManualCategory(true);
+                        setAutoAssignedLabel(null);
+                        create.resetKey();
+                      }}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 5,
+                        paddingHorizontal: 11,
+                        paddingVertical: 6,
+                        borderRadius: 99,
+                        backgroundColor: `${colors.primary}14`,
+                      }}
+                    >
+                      <Ionicons
+                        name={s.source === "ai" ? "sparkles-outline" : "pricetag-outline"}
+                        size={12}
+                        color={colors.primary}
+                      />
+                      <Text style={{ color: colors.primary, fontSize: 12, fontFamily: "AsapBold" }}>
+                        {s.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+              </View>
             )}
             {kind !== "transfer" && modules.people && (contacts.data ?? []).length > 0 && (
               <Choice select label="Persona (opcional)" value={contactId} onChange={(v) => touch(setContactId)(v === contactId ? null : v)}

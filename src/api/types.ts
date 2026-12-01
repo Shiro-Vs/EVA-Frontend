@@ -205,6 +205,14 @@ export interface OperationDetail {
 
 // ---- Entrega 3 ----
 export interface Category { id: string; parentId: string | null; name: string; icon: string | null; color: string | null; status: "active" | "archived"; version: number; children?: Category[] }
+export interface SmartCategorySuggestion {
+  categoryId: string;
+  name: string;
+  parentName: string | null;
+  label: string;
+  confidence: number;
+  source: "name" | "history" | "ai";
+}
 export interface Rule {
   id: string; name: string; priority: number; status: string; accountId: string | null; direction: "income" | "expense" | null; amountMin: Money | null; amountMax: Money | null;
   textContains: string | null; action: "assign" | "suggest"; category: { id: string; name: string }; version: number;
@@ -339,6 +347,7 @@ export interface Preferences {
   security: { lockAfterSeconds: number };
   backup: { frequency: "off" | "weekly" | "monthly"; keep: 1 | 2 };
   modules?: ModulesPreferences;
+  categorization?: { autoCategorize: boolean };
 }
 export interface DashboardCard { id: CardId; title: string; data: any }
 export interface Dashboard { asOf: IsoDate; cards: DashboardCard[]; available: Array<{ id: CardId; title: string; enabled: boolean }> }

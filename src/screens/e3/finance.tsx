@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Category, OperationItem } from "../../api/types";
 import { AccountPicker, CategoryPicker, Choice, FlowResult, MoneyField, PreviewFooter, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, Loading, MenuRow, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, Loading, MenuRow, Money, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import BottomSheet from "../../components/common/BottomSheet";
 import { useDialog } from "../../context/DialogContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -20,12 +20,38 @@ export function CategoriesScreen() {
   const { colors } = useAppTheme();
   const dialog = useDialog();
   const cats = useAsync(() => api.categories(), []);
-  useFocusReload(cats.reload);
+  const prefs = useAsync(() => api.preferences().catch(() => null), []);
+  useFocusReload(() => { void cats.reload(); void prefs.reload(); });
+  const [refreshing, setRefreshing] = useState(false);
+  const [autoSaving, setAutoSaving] = useState(false);
+  const [autoLocal, setAutoLocal] = useState<boolean | null>(null);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; name: string; version: number } | null>(null);
   const [menu, setMenu] = useState<Category | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const autoCategorize = autoLocal ?? prefs.data?.categorization?.autoCategorize ?? false;
+
+  const toggleAutoCategorize = async (next: boolean) => {
+    if (autoSaving) return;
+    setAutoLocal(next);
+    setAutoSaving(true);
+    try {
+      await api.savePreferences({ categorization: { autoCategorize: next } });
+      await prefs.reload();
+    } catch (e) {
+      setAutoLocal(!next);
+      await dialog.fail(e, "No se pudo guardar el ajuste");
+    } finally {
+      setAutoSaving(false);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await Promise.all([cats.reload(), prefs.reload()]); } finally { setRefreshing(false); }
+  };
 
   const create = async () => {
     setBusy(true);
@@ -110,7 +136,17 @@ export function CategoriesScreen() {
   });
 
   return (
-    <Screen title="Categorías" subtitle="Categoría y subcategoría">
+    <Screen title="Categorías" subtitle="Categoría y subcategoría" refreshing={refreshing} onRefresh={onRefresh}>
+      <Card>
+        <SwitchRow
+          label="Categorización automática"
+          value={autoCategorize}
+          onValueChange={toggleAutoCategorize}
+        />
+        <Txt size={12} muted>
+          Al escribir la descripción (ej. «pasaje casa»), EVA elige sola la categoría o subcategoría que mejor encaje usando tus nombres, historial e IA. Si no hay coincidencia clara, la deja sin categoría.
+        </Txt>
+      </Card>
       <Card>
         <Field label="Nueva categoría" value={name} onChangeText={setName} placeholder="Restaurantes" autoCapitalize="words" />
         <Choice select label="Dentro de" value={parentId ?? "__root__"} onChange={(v) => setParentId(v === "__root__" ? null : v)}

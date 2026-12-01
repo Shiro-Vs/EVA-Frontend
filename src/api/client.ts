@@ -55,6 +55,8 @@ export const api = {
   archiveCategory: (id: string) => post<T.Category>(`/categories/${id}/archive`),
   restoreCategory: (id: string) => post<T.Category>(`/categories/${id}/restore`),
   deleteCategory: (id: string) => post<{ id: string; deleted: true }>(`/categories/${id}/delete`),
+  suggestSmartCategories: (body: { text: string; direction?: "income" | "expense"; useAi?: boolean }) =>
+    post<{ suggestions: T.SmartCategorySuggestion[]; autoAssign: T.SmartCategorySuggestion | null }>("/categories/suggest", body),
   rules: async (status?: string) => (await get<{ items: T.Rule[] }>("/classification-rules", { status })).items,
   createRule: (body: RuleBody) => post<T.Rule>("/classification-rules", body),
   archiveRule: (id: string) => post<T.Rule>(`/classification-rules/${id}/archive`),
