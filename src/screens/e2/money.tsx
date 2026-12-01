@@ -383,6 +383,7 @@ export function OperationNewScreen() {
   const [manualCategory, setManualCategory] = useState(false);
   const [autoAssignedLabel, setAutoAssignedLabel] = useState<string | null>(null);
   const [smartSuggestions, setSmartSuggestions] = useState<SmartCategorySuggestion[]>([]);
+  const [suggestingAi, setSuggestingAi] = useState(false);
   const suggestSeq = useRef(0);
   const [conflict, setConflict] = useState<{ eaten: string; goals: Array<{ goalId: string; name: string; reserved: string }> } | null>(null);
   const [deduct, setDeduct] = useState<Record<string, string>>({});
@@ -397,6 +398,7 @@ export function OperationNewScreen() {
     const clean = description.trim();
     if (kind === "transfer" || clean.length < 2) {
       setSmartSuggestions([]);
+      setSuggestingAi(false);
       if (!manualCategory) {
         setAutoAssignedLabel(null);
       }
@@ -410,12 +412,14 @@ export function OperationNewScreen() {
     if (autoCategorize && !manualCategory && local.autoAssign) {
       setCategoryId(local.autoAssign.categoryId);
       setAutoAssignedLabel(local.autoAssign.label);
+      setSuggestingAi(false);
       return;
     }
 
     // Capa 2: consulta historial del usuario + IA Gemini solo si no hubo coincidencia fuerte local.
     const mine = ++suggestSeq.current;
     const t = setTimeout(async () => {
+      setSuggestingAi(true);
       try {
         const res = await api.suggestSmartCategories({
           text: clean,
@@ -436,9 +440,14 @@ export function OperationNewScreen() {
         }
       } catch {
         // Silencioso: si falla red o IA, quedan las sugerencias locales.
+      } finally {
+        if (mine === suggestSeq.current) setSuggestingAi(false);
       }
-    }, 550);
-    return () => clearTimeout(t);
+    }, 400);
+    return () => {
+      clearTimeout(t);
+      setSuggestingAi(false);
+    };
   }, [kind, description, categoriesQ.data, autoCategorize, manualCategory]);
 
   const create = useSubmit(async (key: string) => {
@@ -667,6 +676,12 @@ export function OperationNewScreen() {
                 >
                   <Text style={{ color: colors.primary, fontSize: 12, fontFamily: "AsapBold" }}>Quitar</Text>
                 </TouchableOpacity>
+              </View>
+            )}
+            {kind !== "transfer" && suggestingAi && smartSuggestions.length === 0 && !categoryId && (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
+                <Ionicons name="sparkles-outline" size={13} color={colors.muted} />
+                <Text style={{ color: colors.muted, fontSize: 12, fontFamily: "Asap" }}>Buscando categoría…</Text>
               </View>
             )}
             {kind !== "transfer" && smartSuggestions.filter((s) => s.categoryId !== categoryId).length > 0 && (
