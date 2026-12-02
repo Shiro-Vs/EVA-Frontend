@@ -145,21 +145,6 @@ export default function DashboardScreen() {
     return out;
   }, [s]);
 
-  if ((summary.loading && !summary.data) || (dash.loading && !dash.data)) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </SafeAreaView>
-    );
-  }
-  if (!s || summary.error) {
-    return (
-      <SafeAreaView style={{ flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.background }}>
-        <ErrorBox message={summary.error ?? "No se pudo cargar el inicio."} onRetry={reload} />
-      </SafeAreaView>
-    );
-  }
-
   const todayFlow = useMemo(() => {
     let inc = 0n;
     let exp = 0n;
@@ -179,6 +164,21 @@ export default function DashboardScreen() {
     }
     return { income: fmtC(inc), consumption: fmtC(exp) };
   }, [todayOps.data?.items]);
+
+  if ((summary.loading && !summary.data) || (dash.loading && !dash.data)) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </SafeAreaView>
+    );
+  }
+  if (!s || summary.error) {
+    return (
+      <SafeAreaView style={{ flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.background }}>
+        <ErrorBox message={summary.error ?? "No se pudo cargar el inicio."} onRetry={reload} />
+      </SafeAreaView>
+    );
+  }
 
   const cardFlow = card<{ month: string; income: string; consumption: string; net: string }>("period_flow");
   const flow = monthly.data
