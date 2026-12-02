@@ -58,8 +58,10 @@ export default function DashboardScreen() {
   const summary = useAsync(() => api.summary(), []);
   const dash = useAsync(() => api.dashboard(), []);
   const monthly = useAsync(() => api.monthly({ month: currentMonth }).catch(() => null), [currentMonth]);
+  const todayOps = useAsync(() => api.operations({ from: today, to: today, limit: 100 }).catch(() => null), [today]);
   const goalsOv = useAsync(() => api.goalsOverview().catch(() => null), []);
 
+  const [flowMode, setFlowMode] = useState<"month" | "today">("month");
   const [sheet, setSheet] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -84,21 +86,22 @@ export default function DashboardScreen() {
     void summary.reload();
     void dash.reload();
     void monthly.reload();
+    void todayOps.reload();
     void goalsOv.reload();
     AsyncStorage.getItem(HIDE_KEY).then((v) => setHidden(v === "1")).catch(() => {});
     loadSeenSigs().then(setSeenSigs).catch(() => {});
-  }, [summary.reload, dash.reload, monthly.reload, goalsOv.reload]);
+  }, [summary.reload, dash.reload, monthly.reload, todayOps.reload, goalsOv.reload]);
   useFocusReload(reload);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setTipRefreshKey((k) => k + 1);
     try {
-      await Promise.all([summary.reload(), dash.reload(), monthly.reload(), goalsOv.reload()]);
+      await Promise.all([summary.reload(), dash.reload(), monthly.reload(), todayOps.reload(), goalsOv.reload()]);
     } finally {
       setRefreshing(false);
     }
-  }, [summary.reload, dash.reload, monthly.reload, goalsOv.reload]);
+  }, [summary.reload, dash.reload, monthly.reload, todayOps.reload, goalsOv.reload]);
 
   const cards = dash.data?.cards ?? [];
   const card = <T,>(id: string) => cards.find((c: DashboardCard) => c.id === id)?.data as T | undefined;
@@ -156,6 +159,26 @@ export default function DashboardScreen() {
       </SafeAreaView>
     );
   }
+
+  const todayFlow = useMemo(() => {
+    let inc = 0n;
+    let exp = 0n;
+    const toC = (v: string) => {
+      const abs = v.replace(",", "").replace("-", "").trim();
+      const [w = "0", f = "00"] = abs.split(".");
+      return BigInt(w || "0") * 100n + BigInt((f + "00").slice(0, 2));
+    };
+    const fmtC = (c: bigint) => {
+      const sC = c.toString().padStart(3, "0");
+      return `${sC.slice(0, -2)}.${sC.slice(-2)}`;
+    };
+    for (const o of todayOps.data?.items ?? []) {
+      if (o.status !== "confirmed") continue;
+      if (o.kind === "income") inc += toC(o.amount);
+      else if (o.kind === "expense") exp += toC(o.amount);
+    }
+    return { income: fmtC(inc), consumption: fmtC(exp) };
+  }, [todayOps.data?.items]);
 
   const cardFlow = card<{ month: string; income: string; consumption: string; net: string }>("period_flow");
   const flow = monthly.data
@@ -270,16 +293,58 @@ export default function DashboardScreen() {
             </View>
           )}
           {flow ? (
-            <TouchableOpacity
-              onPress={() => go("/reports")}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel="Ver resumen mensual"
-              style={{ flexDirection: "row", paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}
-            >
-              <FlowCol label={`Ingresos · ${monthName}`} value={money(flow.income)} icon="arrow-down" color={colors.incomeStrong} />
-              <FlowCol label={`Gastos · ${monthName}`} value={money(flow.consumption)} icon="arrow-up" color={colors.expenseStrong} divider />
-            </TouchableOpacity>
+            <View style={{ paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <View style={{ flexDirection: "row", gap: 4, backgroundColor: `${colors.text}08`, borderRadius: 10, padding: 2 }}>
+                  {([["month", monthName.charAt(0).toUpperCase() + monthName.slice(1)], ["today", "Hoy"]] as const).map(([id, label]) => {
+                    const on = flowMode === id;
+                    return (
+                      <TouchableOpacity
+                        key={id}
+                        onPress={() => setFlowMode(id)}
+                        activeOpacity={0.75}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: on }}
+                        style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: on ? colors.background : "transparent" }}
+                      >
+                        <Text style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 11, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <TouchableOpacity
+                  onPress={() => router.push({ pathname: "/reports", params: flowMode === "today" ? { tab: "daily", date: today } : { tab: "monthly" } } as never)}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 2 }}
+                >
+                  <Text style={{ color: colors.primary, fontSize: 11.5, fontFamily: "AsapBold" }}>Ver resumen</Text>
+                  <Ionicons name="chevron-forward" size={12} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                onPress={() => router.push({ pathname: "/reports", params: flowMode === "today" ? { tab: "daily", date: today } : { tab: "monthly" } } as never)}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel={flowMode === "today" ? "Ver resumen diario" : "Ver resumen mensual"}
+                style={{ flexDirection: "row" }}
+              >
+                <FlowCol
+                  label={flowMode === "today" ? "Ingresos · hoy" : `Ingresos · ${monthName}`}
+                  value={money(flowMode === "today" ? todayFlow.income : flow.income)}
+                  icon="arrow-down"
+                  color={colors.incomeStrong}
+                />
+                <FlowCol
+                  label={flowMode === "today" ? "Gastos · hoy" : `Gastos · ${monthName}`}
+                  value={money(flowMode === "today" ? todayFlow.consumption : flow.consumption)}
+                  icon="arrow-up"
+                  color={colors.expenseStrong}
+                  divider
+                />
+              </TouchableOpacity>
+            </View>
           ) : null}
         </EditorialHeaderCard>
 

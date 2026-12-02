@@ -150,11 +150,27 @@ export default function MoneyScreen() {
 
   const today = todayLocalIso();
   const grouped = useMemo(() => {
-    const out: Array<{ date: string; label: string; ops: OperationItem[] }> = [];
+    const out: Array<{ date: string; label: string; netCents: bigint; ops: OperationItem[] }> = [];
+    const parseC = (v: string) => {
+      const clean = v.replace(",", "").trim();
+      const neg = clean.startsWith("-");
+      const abs = neg ? clean.slice(1) : clean;
+      const [w = "0", f = "00"] = abs.split(".");
+      const c = BigInt(w || "0") * 100n + BigInt((f + "00").slice(0, 2));
+      return neg ? -c : c;
+    };
     for (const op of items) {
-      const last = out[out.length - 1];
-      if (last && last.date === op.occurredOn) last.ops.push(op);
-      else out.push({ date: op.occurredOn, label: dateGroupLabel(op.occurredOn, today), ops: [op] });
+      let grp = out[out.length - 1];
+      if (!grp || grp.date !== op.occurredOn) {
+        grp = { date: op.occurredOn, label: dateGroupLabel(op.occurredOn, today), netCents: 0n, ops: [] };
+        out.push(grp);
+      }
+      grp.ops.push(op);
+      if (op.status === "confirmed") {
+        const abs = parseC(op.amount.replace("-", ""));
+        if (op.kind === "income") grp.netCents += abs;
+        else if (op.kind === "expense") grp.netCents -= abs;
+      }
     }
     return out;
   }, [items, today]);
@@ -386,11 +402,33 @@ export default function MoneyScreen() {
         />
       ) : (
         <View style={{ gap: 14 }}>
-          {grouped.map((g) => (
+          {grouped.map((g) => {
+            const absC = g.netCents < 0n ? -g.netCents : g.netCents;
+            const sC = absC.toString().padStart(3, "0");
+            const netStr = `${sC.slice(0, -2)}.${sC.slice(-2)}`;
+            const netSign = g.netCents > 0n ? "+" : g.netCents < 0n ? "-" : "";
+            const netColor = g.netCents > 0n ? colors.incomeStrong : g.netCents < 0n ? colors.expenseStrong : colors.textSecondary;
+            return (
             <View key={g.date} style={{ gap: 2 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 11.5, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.9, marginBottom: 2 }}>
-                {g.label}
-              </Text>
+              <TouchableOpacity
+                onPress={() => router.push({ pathname: "/reports", params: { tab: "daily", date: g.date } } as never)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver resumen del ${g.label}`}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 }}
+              >
+                <Text style={{ color: colors.textSecondary, fontSize: 11.5, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.9 }}>
+                  {g.label}
+                </Text>
+                {g.netCents !== 0n && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+                    <Text style={{ color: hidden ? colors.textSecondary : netColor, fontSize: 11.5, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>
+                      {hidden ? MASK : `${netSign}${formatSoles(netStr)}`}
+                    </Text>
+                    <Ionicons name="chevron-forward" size={12} color={colors.muted} />
+                  </View>
+                )}
+              </TouchableOpacity>
               <View>
                 {g.ops.map((o, i) => {
                   const fromName = o.accountName ?? (o.accountId ? accountById.get(o.accountId) : null) ?? "Cuenta";
@@ -416,7 +454,8 @@ export default function MoneyScreen() {
                 })}
               </View>
             </View>
-          ))}
+            );
+          })}
         </View>
       )}
       {moreError && <ErrorBox message={moreError} onRetry={loadMore} />}

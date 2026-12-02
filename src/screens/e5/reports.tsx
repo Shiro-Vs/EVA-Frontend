@@ -10,9 +10,11 @@ import { Button, Card, Chip, Empty, ErrorBox, Heading, KV, Loading, Notice, RowL
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
-import { humanDate, todayLocalIso } from "../../utils/dates";
+import { useHorizontalSwipe } from "../../hooks/useHorizontalSwipe";
+import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { saveAndShare } from "../../utils/files";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { DailyReportView } from "./DailyReportView";
 
 const MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const KIND_LABEL: Record<string, string> = { income: "Ingreso", expense: "Gasto", transfer: "Transferencia", opening: "Saldo inicial", adjustment: "Ajuste", reversal: "Reversión" };
@@ -606,7 +608,12 @@ function AccordionHeader({
 export function MonthlyReportScreen() {
   const { colors } = useAppTheme();
   const router = useRouter();
-  const current = todayLocalIso().slice(0, 7);
+  const params = useLocalSearchParams<{ tab?: string; date?: string }>();
+  const today = todayLocalIso();
+  const current = today.slice(0, 7);
+  const [reportTab, setReportTab] = useState<"daily" | "monthly">(params.tab === "daily" ? "daily" : "monthly");
+  const [dayDate, setDayDate] = useState<string>(params.date && isIsoDate(params.date) && params.date <= today ? params.date : today);
+  const [dailyRefreshKey, setDailyRefreshKey] = useState(0);
   const [month, setMonth] = useState(current);
   const [accountIds, setAccountIds] = useState<string[]>([]);
   const [detail, setDetail] = useState(false);
@@ -617,9 +624,22 @@ export function MonthlyReportScreen() {
   useFocusReload(rep.reload);
   const [msg, setMsg] = useState<{ tone: "ok" | "info" | "err"; text: string } | null>(null);
 
+  const swipeHandlers = useHorizontalSwipe({
+    onSwipeLeft: () => setReportTab("monthly"),
+    onSwipeRight: () => setReportTab("daily"),
+  });
+
   const onRefresh = async () => {
     setRefreshing(true);
-    try { await Promise.all([rep.reload(), accounts.reload()]); } finally { setRefreshing(false); }
+    try {
+      if (reportTab === "daily") {
+        setDailyRefreshKey((k) => k + 1);
+      } else {
+        await Promise.all([rep.reload(), accounts.reload()]);
+      }
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const toggleAccount = (id: string) => {
@@ -644,7 +664,35 @@ export function MonthlyReportScreen() {
   const activeAccounts = (accounts.data ?? []).filter((a) => a.status === "active");
 
   return (
-    <Screen title="Resumen del mes" refreshing={refreshing} onRefresh={onRefresh}>
+    <Screen title="Resumen" refreshing={refreshing} onRefresh={onRefresh} panHandlers={swipeHandlers}>
+      {/* Sub-pestañas: Diario | Mensual */}
+      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
+        {([
+          ["daily", "Diario"],
+          ["monthly", "Mensual"],
+        ] as const).map(([id, label]) => {
+          const on = reportTab === id;
+          return (
+            <TouchableOpacity
+              key={id}
+              onPress={() => setReportTab(id)}
+              activeOpacity={0.75}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.card : "transparent" }}
+            >
+              <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {reportTab === "daily" ? (
+        <DailyReportView date={dayDate} today={today} onChangeDate={setDayDate} refreshKey={dailyRefreshKey} />
+      ) : (
+        <>
       {/* Selector de mes limpio, directo sobre el fondo sin bordes */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 2 }}>
         <TouchableOpacity
@@ -719,6 +767,8 @@ export function MonthlyReportScreen() {
               ))}
             </View>
           )}
+        </>
+      )}
         </>
       )}
 
