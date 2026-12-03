@@ -168,6 +168,36 @@ export interface Loan {
   engine?: "ledger" | "components"; direction?: "lent" | "borrowed";
   conversion: { trigger: string; reason: string } | null; createdAt: string; components: LoanComponent[];
 }
+export interface ReceivablePayment {
+  id: string;
+  operationId: string;
+  amount: Money;
+  paidOn: IsoDate;
+  note: string | null;
+  status: "active" | "reversed";
+  accountName: string | null;
+  createdAt: string;
+}
+export interface Receivable {
+  id: string;
+  contactId: string | null;
+  counterpartyName: string;
+  contactPhone: string | null;
+  concept: string;
+  amount: Money;
+  paid: Money;
+  pending: Money;
+  category: { id: string; name: string } | null;
+  earnedOn: IsoDate;
+  dueDate: IsoDate | null;
+  note: string | null;
+  status: "open" | "paid" | "cancelled";
+  overdue: boolean;
+  cancelReason: string | null;
+  version: number;
+  createdAt: string;
+  payments?: ReceivablePayment[];
+}
 export interface Courtesy {
   id: string; seatId: string; kind: "cycles" | "until_date" | "permanent"; startsOn: IsoDate; untilDate: IsoDate | null; cyclesTotal: number | null; cyclesUsed: number;
   reason: string; status: "active" | "ended"; createdAt: string; endedAt: string | null;

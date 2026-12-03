@@ -131,6 +131,16 @@ export const api = {
   loans: async (contactId?: string) => (await get<{ items: T.Loan[] }>("/loans", { contactId })).items,
   loan: (id: string) => get<T.Loan>(`/loans/${id}`),
 
+  receivables: async (q?: { status?: string; contactId?: string }) => (await get<{ items: T.Receivable[] }>("/receivables", q)).items,
+  receivable: (id: string) => get<T.Receivable>(`/receivables/${id}`),
+  createReceivable: (body: { contactId?: string | null; counterpartyName?: string | null; concept: string; amount: string; categoryId?: string | null; earnedOn?: string; dueDate?: string | null; note?: string | null }) =>
+    post<T.Receivable>("/receivables", body),
+  collectReceivable: (id: string, body: { accountId: string; amount?: string; paidOn?: string; note?: string | null }, key: string) =>
+    post<{ paymentId: string; operationId: string; receivable: T.Receivable }>(`/receivables/${id}/collect`, body, key),
+  cancelReceivable: (id: string, reason: string) => post<T.Receivable>(`/receivables/${id}/cancel`, { reason }),
+  reverseReceivablePayment: (paymentId: string, reason: string, key: string) =>
+    post<T.Receivable>(`/receivable-payments/${paymentId}/reverse`, { reason }, key),
+
   refunds: async (status?: string, contactId?: string) => (await get<{ items: T.Refund[] }>("/refunds", { status, contactId })).items,
   createRefund: (body: { receiptId: string; amount: string; reason: string }, key: string) => post<T.Refund>("/refunds", body, key),
   payRefund: (id: string, body: { accountId: string; paidOn?: string; note?: string }, key: string) => post<T.Refund>(`/refunds/${id}/pay`, body, key),

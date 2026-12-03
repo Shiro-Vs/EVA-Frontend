@@ -3,9 +3,9 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
-import type { BankLoanListItem, Loan } from "../../api/types";
+import type { BankLoanListItem, Loan, Receivable } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
-import { Button, Chip, Empty, ErrorBox, Loading, Screen, Txt } from "../../components/v1/ui";
+import { Button, Chip, Empty, ErrorBox, Loading, Screen } from "../../components/v1/ui";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
@@ -13,6 +13,8 @@ import { useFocusReload } from "../../hooks/useFocusReload";
 import { useHorizontalSwipe } from "../../hooks/useHorizontalSwipe";
 import { humanDate } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
+
+type LoansTab = "people" | "receivables" | "bank";
 
 function sumMoney(values: string[]): string {
   const cents = values.reduce((acc, v) => {
@@ -29,23 +31,26 @@ function sumMoney(values: string[]): string {
   return `${neg ? "-" : ""}${s.slice(0, -2)}.${s.slice(-2)}`;
 }
 
-/** Pestaña principal de Préstamos: unifica préstamos entre personas y bancarios, con acceso rápido a Personas si está activo. */
+/** Pestaña principal de Préstamos: préstamos entre personas, cuentas por cobrar y préstamos bancarios. */
 export default function LoansHubScreen() {
   const { colors } = useAppTheme();
   const { modules } = useModules();
   const router = useRouter();
-  const [tab, setTab] = useState<"people" | "bank">(modules.people ? "people" : "bank");
+  const [tab, setTab] = useState<LoansTab>(modules.people ? "people" : "receivables");
   const [refreshing, setRefreshing] = useState(false);
 
-  const activeTab: "people" | "bank" = modules.people ? tab : "bank";
+  const tabOrder: LoansTab[] = modules.people ? ["people", "receivables", "bank"] : ["receivables", "bank"];
+  const activeTab: LoansTab = tabOrder.includes(tab) ? tab : tabOrder[0]!;
 
   const loansQ = useAsync(() => (modules.people ? api.loans() : Promise.resolve<Loan[]>([])), [modules.people]);
+  const recQ = useAsync(() => api.receivables().catch(() => [] as Receivable[]), []);
   const bankQ = useAsync(() => api.bankLoans(), []);
 
   const reload = useCallback(() => {
     if (modules.people) void loansQ.reload();
+    void recQ.reload();
     void bankQ.reload();
-  }, [modules.people, loansQ.reload, bankQ.reload]);
+  }, [modules.people, loansQ.reload, recQ.reload, bankQ.reload]);
   useFocusReload(reload);
 
   const onRefresh = useCallback(async () => {
@@ -53,14 +58,16 @@ export default function LoansHubScreen() {
     try {
       await Promise.all([
         ...(modules.people ? [loansQ.reload()] : []),
+        recQ.reload(),
         bankQ.reload(),
       ]);
     } finally {
       setRefreshing(false);
     }
-  }, [modules.people, loansQ.reload, bankQ.reload]);
+  }, [modules.people, loansQ.reload, recQ.reload, bankQ.reload]);
 
   const personLoans = loansQ.data ?? [];
+  const receivables = recQ.data ?? [];
   const bankLoans = bankQ.data ?? [];
 
   const openLent = useMemo(
@@ -71,27 +78,47 @@ export default function LoansHubScreen() {
     () => personLoans.filter((l) => l.status === "open" && l.direction === "borrowed"),
     [personLoans],
   );
+  const openReceivables = useMemo(
+    () => receivables.filter((r) => r.status === "open"),
+    [receivables],
+  );
   const activeBank = useMemo(
     () => bankLoans.filter((b) => b.status === "active"),
     [bankLoans],
   );
 
-  const totalLent = useMemo(() => sumMoney(openLent.map((l) => l.pending)), [openLent]);
+  const totalToReceive = useMemo(
+    () => sumMoney([...openLent.map((l) => l.pending), ...openReceivables.map((r) => r.pending)]),
+    [openLent, openReceivables],
+  );
   const totalOwed = useMemo(
     () => sumMoney([...openBorrowed.map((l) => l.pending), ...activeBank.map((b) => b.remainingScheduled)]),
     [openBorrowed, activeBank],
   );
 
-  const loading = (modules.people && loansQ.loading && !loansQ.data) || (bankQ.loading && !bankQ.data);
+  const loading = (modules.people && loansQ.loading && !loansQ.data) || (recQ.loading && !recQ.data) || (bankQ.loading && !bankQ.data);
   const error = (modules.people ? loansQ.error : null) ?? bankQ.error;
 
-  const newRoute = activeTab === "bank" ? "/bank-loans/new" : "/loans/new";
+  const newRoute = activeTab === "bank" ? "/bank-loans/new" : activeTab === "receivables" ? "/receivables/new" : "/loans/new";
 
   const swipeHandlers = useHorizontalSwipe({
-    enabled: modules.people,
-    onSwipeLeft: () => setTab("bank"),
-    onSwipeRight: () => setTab("people"),
+    onSwipeLeft: () => {
+      const idx = tabOrder.indexOf(activeTab);
+      if (idx < tabOrder.length - 1) setTab(tabOrder[idx + 1]!);
+    },
+    onSwipeRight: () => {
+      const idx = tabOrder.indexOf(activeTab);
+      if (idx > 0) setTab(tabOrder[idx - 1]!);
+    },
   });
+
+  const tabItems: Array<{ id: LoansTab; label: string }> = [
+    ...(modules.people ? [{ id: "people" as const, label: "Personas" }] : []),
+    { id: "receivables", label: "Por cobrar" },
+    { id: "bank", label: "Bancarios" },
+  ];
+
+  const receiveCount = openLent.length + openReceivables.length;
 
   return (
     <Screen
@@ -104,20 +131,18 @@ export default function LoansHubScreen() {
     >
       {/* Resumen superior editorial sin borde */}
       <EditorialHeaderCard style={{ flexDirection: "row" }}>
-        {modules.people && (
-          <View style={{ flex: 1, gap: 2, paddingRight: 12 }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapMedium" }}>
-              Te deben
-            </Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: cmpMoney(totalLent, "0.00") > 0 ? colors.incomeStrong : colors.text, fontSize: 25, fontFamily: "AsapBold", fontVariant: ["tabular-nums"], letterSpacing: -0.4 }}>
-              {formatSoles(totalLent)}
-            </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 11.5, fontFamily: "Asap" }}>
-              {openLent.length} {openLent.length === 1 ? "préstamo activo" : "préstamos activos"}
-            </Text>
-          </View>
-        )}
-        <View style={{ flex: 1, gap: 2, paddingLeft: modules.people ? 14 : 0, borderLeftWidth: modules.people ? 1 : 0, borderLeftColor: colors.border }}>
+        <View style={{ flex: 1, gap: 2, paddingRight: 12 }}>
+          <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapMedium" }}>
+            Te deben
+          </Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: cmpMoney(totalToReceive, "0.00") > 0 ? colors.incomeStrong : colors.text, fontSize: 25, fontFamily: "AsapBold", fontVariant: ["tabular-nums"], letterSpacing: -0.4 }}>
+            {formatSoles(totalToReceive)}
+          </Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 11.5, fontFamily: "Asap" }}>
+            {receiveCount} {receiveCount === 1 ? "pendiente" : "pendientes"}
+          </Text>
+        </View>
+        <View style={{ flex: 1, gap: 2, paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: colors.border }}>
           <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapMedium" }}>
             Debes
           </Text>
@@ -143,31 +168,26 @@ export default function LoansHubScreen() {
         </TouchableOpacity>
       )}
 
-      {/* Sub-pestañas: Entre personas | Bancarios */}
-      {modules.people && (
-        <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
-          {([
-            ["people", `Entre personas (${personLoans.length})`],
-            ["bank", `Bancarios (${bankLoans.length})`],
-          ] as const).map(([id, label]) => {
-            const on = activeTab === id;
-            return (
-              <TouchableOpacity
-                key={id}
-                onPress={() => setTab(id)}
-                activeOpacity={0.75}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.card : "transparent" }}
-              >
-                <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      )}
+      {/* Sub-pestañas: Personas | Por cobrar | Bancarios */}
+      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
+        {tabItems.map((t) => {
+          const on = activeTab === t.id;
+          return (
+            <TouchableOpacity
+              key={t.id}
+              onPress={() => setTab(t.id)}
+              activeOpacity={0.75}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.card : "transparent" }}
+            >
+              <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       {loading ? (
         <Loading />
@@ -216,6 +236,48 @@ export default function LoansHubScreen() {
             })}
           </View>
         )
+      ) : activeTab === "receivables" ? (
+        receivables.length === 0 ? (
+          <Empty
+            icon="wallet-outline"
+            title="Sin cuentas por cobrar"
+            text="Anota trabajos hechos hoy o ventas que te pagarán después. No afecta tu saldo hasta que te paguen."
+            action={<Button title="Nueva cuenta por cobrar" icon="add" onPress={() => router.push("/receivables/new" as never)} />}
+          />
+        ) : (
+          <View>
+            {receivables.map((r, i) => (
+              <TouchableOpacity
+                key={r.id}
+                onPress={() => router.push(`/receivable/${r.id}` as never)}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.border, opacity: r.status === "cancelled" ? 0.55 : 1 }}
+              >
+                <Ionicons
+                  name={r.status === "paid" ? "checkmark-circle-outline" : "cash-outline"}
+                  size={22}
+                  color={r.status === "paid" ? colors.incomeStrong : r.overdue ? colors.expenseStrong : colors.primary}
+                />
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold" }}>{r.concept}</Text>
+                  <Text numberOfLines={1} style={{ color: r.overdue ? colors.expenseStrong : colors.textSecondary, fontSize: 12, fontFamily: r.overdue ? "AsapSemiBold" : "Asap" }}>
+                    {r.counterpartyName}{r.dueDate ? ` · cobra ${humanDate(r.dueDate)}` : ` · ${humanDate(r.earnedOn)}`}
+                  </Text>
+                </View>
+                <View style={{ alignItems: "flex-end", gap: 3 }}>
+                  <Chip
+                    status={r.status === "paid" ? "paid" : r.status === "cancelled" ? "converted" : r.overdue ? "overdue" : "partial"}
+                    label={r.status === "paid" ? "Cobrado" : r.status === "cancelled" ? "Anulado" : r.overdue ? "Vencido" : "Pendiente"}
+                  />
+                  <Text style={{ color: r.status === "open" ? colors.incomeStrong : colors.textSecondary, fontSize: 13.5, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>
+                    {formatSoles(r.status === "open" ? r.pending : r.amount)}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )
       ) : bankLoans.length === 0 ? (
         <Empty
           icon="business-outline"
@@ -245,8 +307,10 @@ export default function LoansHubScreen() {
                 </Text>
               </View>
               <View style={{ alignItems: "flex-end", gap: 3 }}>
-                <Chip status={b.status === "active" ? (b.overdue > 0 ? "overdue" : "partial") : "paid"} label={b.status === "active" ? (b.overdue > 0 ? "Vencido" : "Activo") : "Cerrado"} />
-                <Txt bold size={13}>{formatSoles(b.remainingScheduled)}</Txt>
+                <Chip status={b.status === "closed" ? "paid" : b.overdue > 0 ? "overdue" : "partial"} label={b.status === "closed" ? "Cerrado" : b.overdue > 0 ? "Vencido" : "Activo"} />
+                <Text style={{ color: colors.text, fontSize: 13.5, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>
+                  {formatSoles(b.remainingScheduled)}
+                </Text>
               </View>
             </TouchableOpacity>
           ))}
