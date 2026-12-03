@@ -133,8 +133,10 @@ export const api = {
 
   receivables: async (q?: { status?: string; contactId?: string }) => (await get<{ items: T.Receivable[] }>("/receivables", q)).items,
   receivable: (id: string) => get<T.Receivable>(`/receivables/${id}`),
-  createReceivable: (body: { contactId?: string | null; counterpartyName?: string | null; concept: string; amount: string; categoryId?: string | null; earnedOn?: string; dueDate?: string | null; note?: string | null }) =>
+  createReceivable: (body: { contactId?: string | null; counterpartyName?: string | null; concept: string; amount: string; categoryId?: string | null; earnedOn?: string; dueDate?: string | null; remindDaysBefore?: number | null; note?: string | null }) =>
     post<T.Receivable>("/receivables", body),
+  updateReceivable: async (id: string, body: { dueDate?: string | null; remindDaysBefore?: number | null }) =>
+    (await request<T.Receivable>("PATCH", `/receivables/${id}`, { body })).data,
   collectReceivable: (id: string, body: { accountId: string; amount?: string; paidOn?: string; note?: string | null }, key: string) =>
     post<{ paymentId: string; operationId: string; receivable: T.Receivable }>(`/receivables/${id}/collect`, body, key),
   cancelReceivable: (id: string, reason: string) => post<T.Receivable>(`/receivables/${id}/cancel`, { reason }),

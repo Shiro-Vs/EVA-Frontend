@@ -190,6 +190,7 @@ export interface Receivable {
   category: { id: string; name: string } | null;
   earnedOn: IsoDate;
   dueDate: IsoDate | null;
+  remindDaysBefore: number | null;
   note: string | null;
   status: "open" | "paid" | "cancelled";
   overdue: boolean;
