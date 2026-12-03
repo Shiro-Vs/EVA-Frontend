@@ -200,7 +200,7 @@ export function OperationScreen() {
         <Card>
           <Txt bold size={14} style={{ marginBottom: 4 }}>Editar detalles</Txt>
           <Field label="Descripción" value={description ?? o.description} onChangeText={(v) => { setDescription(v); save.resetKey(); }} autoCapitalize="sentences" maxLength={200} />
-          {canCategorize && <CategoryPicker value={curCat} onChange={(v) => { setCategoryId(v); save.resetKey(); }} />}
+          {canCategorize && <CategoryPicker kind={o.kind === "income" ? "income" : "expense"} value={curCat} onChange={(v) => { setCategoryId(v); save.resetKey(); }} />}
           {contactOpts.length > 1 && (
             <Choice select label="Contacto (opcional)" value={curContact ?? "__none__"}
               onChange={(v) => { setContactId(v === "__none__" ? null : v); save.resetKey(); }}
@@ -655,6 +655,7 @@ export function OperationNewScreen() {
             <Field label="Descripción (opcional)" value={description} onChangeText={touch(setDescription)} placeholder="Ej. Almuerzo, supermercado, sueldo…" autoCapitalize="sentences" maxLength={200} />
             {kind !== "transfer" && (
               <CategoryPicker
+                kind={kind === "income" ? "income" : "expense"}
                 value={categoryId}
                 onChange={(v) => {
                   setCategoryId(v);

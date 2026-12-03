@@ -235,7 +235,8 @@ export interface OperationDetail {
 }
 
 // ---- Entrega 3 ----
-export interface Category { id: string; parentId: string | null; name: string; icon: string | null; color: string | null; status: "active" | "archived"; version: number; children?: Category[] }
+export type CategoryKind = "expense" | "income" | "both";
+export interface Category { id: string; parentId: string | null; name: string; icon: string | null; color: string | null; kind?: CategoryKind; sortOrder?: number; status: "active" | "archived"; version: number; children?: Category[] }
 export interface SmartCategorySuggestion {
   categoryId: string;
   name: string;

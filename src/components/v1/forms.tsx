@@ -8,8 +8,9 @@ import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
 import { control, hitSlopFor } from "../../constants/Layout";
 import { Button, Card, Field, Loading, Notice, Txt } from "./ui";
-import { SelectField } from "./Select";
+import { SelectField, type SelectOption } from "./Select";
 import { DateInput } from "./DatePicker";
+import { resolveCategoryVisual } from "../../constants/categories";
 
 // Bloques de formulario compartidos por las pantallas de la Entrega 2. Cada pantalla pide exactamente los campos que
 // exige la API (docs 13); el aspecto se afinará después.
@@ -265,14 +266,50 @@ export function FlowResult({ flow, hide }: { flow: ReturnType<typeof usePreviewF
   );
 }
 
-/** Categorías activas (categoría → subcategoría) para elegir una. Con `allowNone` se puede dejar sin categoría. */
-export function CategoryPicker({ label = "Categoría", value, onChange, allowNone = true, inline }: { label?: string; value: string | null; onChange: (id: string | null) => void; allowNone?: boolean; inline?: boolean }) {
+/** Categorías activas (categoría → subcategoría) con ícono, color y orden personalizado. Con `kind` filtra ingreso/gasto. */
+export function CategoryPicker({
+  label = "Categoría",
+  value,
+  onChange,
+  allowNone = true,
+  inline,
+  kind,
+}: {
+  label?: string;
+  value: string | null;
+  onChange: (id: string | null) => void;
+  allowNone?: boolean;
+  inline?: boolean;
+  kind?: "income" | "expense";
+}) {
+  const { colors } = useAppTheme();
   const cats = useAsync(() => api.categories("active"), []);
   if (cats.loading && !cats.data) return <Loading />;
   if (cats.error) return <Notice tone="err">{cats.error}</Notice>;
-  const opts = (cats.data ?? []).flatMap((c) => [{ id: c.id, label: c.name }, ...(c.children ?? []).map((k) => ({ id: k.id, label: `${c.name} › ${k.name}` }))]);
+  const matchesKind = (cKind?: string) => !kind || !cKind || cKind === "both" || cKind === kind;
+  const opts: SelectOption<string>[] = [];
+  for (const c of cats.data ?? []) {
+    const kids = c.children ?? [];
+    const selectedHere = c.id === value || kids.some((k) => k.id === value);
+    if (!matchesKind(c.kind) && !selectedHere) continue;
+    const pVis = resolveCategoryVisual(c, null, colors.primary);
+    opts.push({ id: c.id, label: c.name, icon: pVis.icon, color: pVis.color });
+    for (const k of kids) {
+      if (!matchesKind(k.kind) && k.id !== value) continue;
+      const kVis = resolveCategoryVisual(k, c, colors.primary);
+      opts.push({ id: k.id, label: k.name, hint: c.name, icon: kVis.icon, color: kVis.color, indent: true });
+    }
+  }
   return (
-    <Choice label={label} value={value ?? "__none__"} onChange={(v) => onChange(v === "__none__" ? null : v)} inline={inline}
-      options={[...(allowNone ? [{ id: "__none__", label: "Sin categoría" }] : []), ...opts]} />
+    <SelectField
+      label={label}
+      value={value}
+      onChange={(v) => onChange(v)}
+      placeholder="Sin categoría"
+      clearLabel={allowNone ? "Sin categoría" : undefined}
+      onClear={allowNone ? () => onChange(null) : undefined}
+      inline={inline}
+      options={opts}
+    />
   );
 }

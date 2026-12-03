@@ -4,7 +4,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import BottomSheet from "../common/BottomSheet";
 
-export interface SelectOption<T extends string = string> { id: T; label: string; hint?: string }
+export interface SelectOption<T extends string = string> {
+  id: T;
+  label: string;
+  hint?: string;
+  icon?: string;
+  color?: string;
+  indent?: boolean;
+}
 
 /** Campo de selección: muestra lo elegido y abre una hoja con la lista (o se despliega en línea con `inline`, ideal dentro de modales). */
 export function SelectField<T extends string>({ label, value, options, onChange, placeholder = "Elegir…", clearLabel, onClear, inline }: {
@@ -32,7 +39,7 @@ export function SelectField<T extends string>({ label, value, options, onChange,
         </View>
       )}
       {clearLabel && onClear && <Row label={clearLabel} selected={value === null} onPress={() => pick(onClear)} muted />}
-      {shown.map((o) => <Row key={o.id} label={o.label} hint={o.hint} selected={o.id === value} onPress={() => pick(() => onChange(o.id))} />)}
+      {shown.map((o) => <Row key={o.id} label={o.label} hint={o.hint} icon={o.icon} color={o.color} indent={o.indent} selected={o.id === value} onPress={() => pick(() => onChange(o.id))} />)}
       {shown.length === 0 && <Text style={{ color: colors.textSecondary, fontFamily: "Asap", padding: 16, textAlign: "center" }}>Sin resultados.</Text>}
     </>
   );
@@ -42,6 +49,7 @@ export function SelectField<T extends string>({ label, value, options, onChange,
       {label ? <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 6, marginLeft: 4 }}>{label}</Text> : null}
       <TouchableOpacity onPress={() => (inline ? setOpen((v) => !v) : setOpen(true))} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`${label ?? "Elegir"}: ${current?.label ?? "sin elegir"}`}
         style={{ minHeight: 44, borderRadius: 16, borderWidth: 1, borderColor: open && inline ? colors.primary : current ? colors.borderStrong : colors.border, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 8 }}>
+        {current?.icon ? <Ionicons name={current.icon as never} size={18} color={current.color ?? colors.primary} /> : null}
         <Text numberOfLines={1} style={{ flex: 1, color: current ? colors.text : `${colors.muted}88`, fontSize: 15, fontFamily: current ? "AsapSemiBold" : "AsapItalic" }}>{current ? current.label : placeholder}</Text>
         {current?.hint ? <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Asap", maxWidth: "40%" }}>{current.hint}</Text> : null}
         <Ionicons name={open && inline ? "chevron-up" : "chevron-down"} size={18} color={colors.textSecondary} />
@@ -64,12 +72,13 @@ export function SelectField<T extends string>({ label, value, options, onChange,
   );
 }
 
-function Row({ label, hint, selected, onPress, muted }: { label: string; hint?: string; selected: boolean; onPress: () => void; muted?: boolean }) {
+function Row({ label, hint, icon, color, indent, selected, onPress, muted }: { label: string; hint?: string; icon?: string; color?: string; indent?: boolean; selected: boolean; onPress: () => void; muted?: boolean }) {
   const { colors } = useAppTheme();
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="radio" accessibilityState={{ selected }}
-      style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, borderRadius: 14, backgroundColor: selected ? `${colors.primary}14` : "transparent" }}>
-      <Text numberOfLines={1} style={{ flex: 1, color: muted ? colors.textSecondary : colors.text, fontSize: 15, fontFamily: selected ? "AsapBold" : "Asap" }}>{label}</Text>
+      style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: indent ? 28 : 10, paddingRight: 10, borderRadius: 14, backgroundColor: selected ? `${colors.primary}14` : "transparent" }}>
+      {icon ? <Ionicons name={icon as never} size={indent ? 17 : 20} color={color ?? colors.primary} /> : null}
+      <Text numberOfLines={1} style={{ flex: 1, color: muted ? colors.textSecondary : colors.text, fontSize: indent ? 14 : 15, fontFamily: selected ? "AsapBold" : indent ? "AsapMedium" : "AsapSemiBold" }}>{label}</Text>
       {hint ? <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Asap", maxWidth: "40%" }}>{hint}</Text> : null}
       {selected ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
     </TouchableOpacity>

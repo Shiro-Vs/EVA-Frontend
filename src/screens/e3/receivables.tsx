@@ -168,7 +168,7 @@ export function ReceivableNewScreen() {
             maxLength={100}
           />
         )}
-        <CategoryPicker label="Categoría" value={categoryId} onChange={(v) => { setCategoryId(v); save.resetKey(); }} />
+        <CategoryPicker label="Categoría" kind="income" value={categoryId} onChange={(v) => { setCategoryId(v); save.resetKey(); }} />
         <DateField label="Fecha" value={earnedOn} onChange={(v) => { setEarnedOn(v); save.resetKey(); }} />
         <DateField label="Fecha de cobro" value={dueDate} optional onChange={(v) => { setDueDate(v); save.resetKey(); }} />
         {dueBeforeEarned && (

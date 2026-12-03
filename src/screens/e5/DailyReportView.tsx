@@ -3,9 +3,10 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
-import type { OperationItem } from "../../api/types";
+import type { Category, OperationItem } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
 import { Empty, ErrorBox, Loading } from "../../components/v1/ui";
+import { resolveCategoryVisual } from "../../constants/categories";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
@@ -79,7 +80,19 @@ export function DailyReportView({
     () => api.operations({ from: fromDate, to: date, limit: 200 }),
     [fromDate, date, refreshKey],
   );
+  const catsQ = useAsync(() => api.categories().catch(() => [] as Category[]), [refreshKey]);
   useFocusReload(opsQ.reload);
+
+  const catVisualById = useMemo(() => {
+    const map = new Map<string, { icon: string; color: string }>();
+    for (const r of catsQ.data ?? []) {
+      map.set(r.id, resolveCategoryVisual(r, null, colors.primary));
+      for (const k of r.children ?? []) {
+        map.set(k.id, resolveCategoryVisual(k, r, colors.primary));
+      }
+    }
+    return map;
+  }, [catsQ.data, colors.primary]);
 
   const allItems = opsQ.data?.items ?? [];
 
@@ -94,7 +107,7 @@ export function DailyReportView({
     const selected = byDate.get(date) ?? [];
     let incCents = 0n;
     let expCents = 0n;
-    const catMap = new Map<string, { cents: bigint; count: number }>();
+    const catMap = new Map<string, { id: string | null; name: string; cents: bigint; count: number }>();
 
     for (const o of selected) {
       if (o.status !== "confirmed") continue;
@@ -102,18 +115,20 @@ export function DailyReportView({
       if (o.kind === "income") incCents += absC;
       else if (o.kind === "expense") {
         expCents += absC;
+        const key = o.category?.id ?? "__none__";
         const label = o.category?.name ?? "Sin categoría";
-        const cur = catMap.get(label) ?? { cents: 0n, count: 0 };
+        const cur = catMap.get(key) ?? { id: o.category?.id ?? null, name: label, cents: 0n, count: 0 };
         cur.cents += absC;
         cur.count += 1;
-        catMap.set(label, cur);
+        catMap.set(key, cur);
       }
     }
 
-    const catList = [...catMap.entries()]
-      .sort((a, b) => (a[1].cents === b[1].cents ? 0 : a[1].cents > b[1].cents ? -1 : 1))
-      .map(([name, v]) => ({
-        name,
+    const catList = [...catMap.values()]
+      .sort((a, b) => (a.cents === b.cents ? 0 : a.cents > b.cents ? -1 : 1))
+      .map((v) => ({
+        id: v.id,
+        name: v.name,
         amount: fromCents(v.cents),
         count: v.count,
         percent: expCents > 0n ? Math.round(Number((v.cents * 100n) / expCents)) : 0,
@@ -288,10 +303,12 @@ export function DailyReportView({
             <View style={{ gap: 10 }}>
               <Text style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold" }}>En qué gastaste</Text>
               {byCategory.map((c, idx) => {
-                const barColor = palette[idx % palette.length]!;
+                const vis = c.id ? catVisualById.get(c.id) : null;
+                const barColor = vis?.color ?? palette[idx % palette.length]!;
                 return (
-                  <View key={c.name} style={{ gap: 5 }}>
+                  <View key={c.id ?? c.name} style={{ gap: 5 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      {vis && <Ionicons name={vis.icon as never} size={18} color={vis.color} />}
                       <View style={{ flex: 1 }}>
                         <Text numberOfLines={1} style={{ color: colors.text, fontSize: 13.5, fontFamily: "AsapSemiBold" }}>{c.name}</Text>
                         <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "Asap" }}>

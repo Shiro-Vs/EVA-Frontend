@@ -50,8 +50,9 @@ export const api = {
 
   // ---- Entrega 3 ----
   categories: async (status?: string) => (await get<{ items: T.Category[] }>("/categories", { status })).items,
-  createCategory: (body: { name: string; parentId?: string | null; icon?: string | null; color?: string | null }) => post<T.Category>("/categories", body),
-  patchCategory: (id: string, body: { name?: string; icon?: string | null; color?: string | null }, version: number) => patch<T.Category>(`/categories/${id}`, body, version),
+  createCategory: (body: { name: string; parentId?: string | null; icon?: string | null; color?: string | null; kind?: T.CategoryKind }) => post<T.Category>("/categories", body),
+  patchCategory: (id: string, body: { name?: string; icon?: string | null; color?: string | null; kind?: T.CategoryKind }, version: number) => patch<T.Category>(`/categories/${id}`, body, version),
+  reorderCategories: async (ids: string[]) => (await post<{ items: T.Category[] }>("/categories/reorder", { ids })).items,
   archiveCategory: (id: string) => post<T.Category>(`/categories/${id}/archive`),
   restoreCategory: (id: string) => post<T.Category>(`/categories/${id}/restore`),
   deleteCategory: (id: string) => post<{ id: string; deleted: true }>(`/categories/${id}/delete`),
