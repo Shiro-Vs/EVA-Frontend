@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Category, CategoryKind, OperationItem } from "../../api/types";
@@ -35,7 +36,15 @@ interface CatFormState {
   kind: CategoryKind;
 }
 
-/** Categorías (dos niveles): ícono, color con herencia suave en subcategorías, tipo, orden personalizado y colapsado. */
+interface DragState {
+  type: "root" | "child";
+  id: string;
+  parentId?: string;
+  startY: number;
+  changed: boolean;
+}
+
+/** Categorías (dos niveles): ícono, color con herencia suave en subcategorías, tipo, orden por pulsación larga y colapsado. */
 export function CategoriesScreen() {
   const { colors } = useAppTheme();
   const dialog = useDialog();
@@ -51,15 +60,21 @@ export function CategoriesScreen() {
   const [menu, setMenu] = useState<{ cat: Category; parent?: Category } | null>(null);
   const [busy, setBusy] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [reordering, setReordering] = useState(false);
+
+  // Estado de arrastre por pulsación larga
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const [dragDy, setDragDy] = useState(0);
   const [draftRoots, setDraftRoots] = useState<Category[] | null>(null);
-  const [dirtyGroups, setDirtyGroups] = useState<Set<string>>(new Set());
+  const dragRef = useRef<DragState | null>(null);
+  const draftRef = useRef<Category[] | null>(null);
+  const touchYRef = useRef(0);
+  const rowHeightsRef = useRef<Record<string, number>>({});
 
   const autoCategorize = autoLocal ?? prefs.data?.categorization?.autoCategorize ?? false;
 
   const swipe = useHorizontalSwipe({
-    onSwipeLeft: () => { if (!reordering && tab === "active") setTab("archived"); },
-    onSwipeRight: () => { if (!reordering && tab === "archived") setTab("active"); },
+    onSwipeLeft: () => { if (!dragRef.current && tab === "active") setTab("archived"); },
+    onSwipeRight: () => { if (!dragRef.current && tab === "archived") setTab("active"); },
   });
 
   const toggleAutoCategorize = async (next: boolean) => {
@@ -105,68 +120,124 @@ export function CategoriesScreen() {
     return out;
   }, [allRoots]);
 
-  const displayedActive = reordering && draftRoots ? draftRoots : activeRoots;
+  const displayedActive = draftRoots ?? activeRoots;
 
-  const startReorder = () => {
-    setDraftRoots(activeRoots.map((r) => ({ ...r, children: [...(r.children ?? [])] })));
-    setDirtyGroups(new Set());
-    setReordering(true);
+  const beginDrag = (type: "root" | "child", id: string, parentId?: string) => {
+    if (type === "root" && activeRoots.length < 2) return;
+    if (type === "child") {
+      const p = activeRoots.find((r) => r.id === parentId);
+      if (!p || (p.children ?? []).length < 2) return;
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    const snap = activeRoots.map((r) => ({ ...r, children: [...(r.children ?? [])] }));
+    const nextDrag: DragState = { type, id, parentId, startY: touchYRef.current, changed: false };
+    draftRef.current = snap;
+    dragRef.current = nextDrag;
+    setDraftRoots(snap);
+    setDrag(nextDrag);
+    setDragDy(0);
   };
 
-  const finishReorder = async () => {
-    if (!draftRoots || dirtyGroups.size === 0) {
-      setReordering(false);
+  const handleTouchMove = (pageY: number) => {
+    touchYRef.current = pageY;
+    const d = dragRef.current;
+    const list = draftRef.current;
+    if (!d || !list) return;
+
+    let dy = pageY - d.startY;
+    if (d.type === "root") {
+      const idx = list.findIndex((r) => r.id === d.id);
+      if (idx === -1) return;
+      if (dy > 0 && idx < list.length - 1) {
+        const nextRow = list[idx + 1]!;
+        const step = Math.max(44, (rowHeightsRef.current[nextRow.id] ?? 56) * 0.55);
+        if (dy >= step) {
+          const next = [...list];
+          const [item] = next.splice(idx, 1);
+          next.splice(idx + 1, 0, item!);
+          draftRef.current = next;
+          d.startY += rowHeightsRef.current[nextRow.id] ?? 56;
+          d.changed = true;
+          dy = pageY - d.startY;
+          setDraftRoots(next);
+          Haptics.selectionAsync().catch(() => {});
+        }
+      } else if (dy < 0 && idx > 0) {
+        const prevRow = list[idx - 1]!;
+        const step = Math.max(44, (rowHeightsRef.current[prevRow.id] ?? 56) * 0.55);
+        if (-dy >= step) {
+          const next = [...list];
+          const [item] = next.splice(idx, 1);
+          next.splice(idx - 1, 0, item!);
+          draftRef.current = next;
+          d.startY -= rowHeightsRef.current[prevRow.id] ?? 56;
+          d.changed = true;
+          dy = pageY - d.startY;
+          setDraftRoots(next);
+          Haptics.selectionAsync().catch(() => {});
+        }
+      }
+    } else if (d.type === "child" && d.parentId) {
+      const parent = list.find((r) => r.id === d.parentId);
+      const kids = parent?.children ?? [];
+      const idx = kids.findIndex((k) => k.id === d.id);
+      if (idx === -1) return;
+      const step = 28;
+      if (dy >= step && idx < kids.length - 1) {
+        const nextKids = [...kids];
+        const [item] = nextKids.splice(idx, 1);
+        nextKids.splice(idx + 1, 0, item!);
+        const next = list.map((r) => (r.id === d.parentId ? { ...r, children: nextKids } : r));
+        draftRef.current = next;
+        d.startY += 40;
+        d.changed = true;
+        dy = pageY - d.startY;
+        setDraftRoots(next);
+        Haptics.selectionAsync().catch(() => {});
+      } else if (-dy >= step && idx > 0) {
+        const nextKids = [...kids];
+        const [item] = nextKids.splice(idx, 1);
+        nextKids.splice(idx - 1, 0, item!);
+        const next = list.map((r) => (r.id === d.parentId ? { ...r, children: nextKids } : r));
+        draftRef.current = next;
+        d.startY -= 40;
+        d.changed = true;
+        dy = pageY - d.startY;
+        setDraftRoots(next);
+        Haptics.selectionAsync().catch(() => {});
+      }
+    }
+    setDragDy(Math.max(-40, Math.min(40, dy)));
+  };
+
+  const endDrag = async () => {
+    const d = dragRef.current;
+    const list = draftRef.current;
+    dragRef.current = null;
+    setDrag(null);
+    setDragDy(0);
+    if (!d || !list) {
+      draftRef.current = null;
       setDraftRoots(null);
       return;
     }
-    setBusy(true);
-    try {
-      if (dirtyGroups.has("__root__")) {
-        await api.reorderCategories(draftRoots.map((r) => r.id));
-      }
-      for (const r of draftRoots) {
-        if (dirtyGroups.has(r.id) && (r.children ?? []).length > 0) {
-          await api.reorderCategories((r.children ?? []).map((k) => k.id));
-        }
-      }
-      await cats.reload();
-      setReordering(false);
+    if (!d.changed) {
+      draftRef.current = null;
       setDraftRoots(null);
-      setDirtyGroups(new Set());
+      return;
+    }
+    try {
+      const ids = d.type === "root"
+        ? list.map((r) => r.id)
+        : (list.find((r) => r.id === d.parentId)?.children ?? []).map((k) => k.id);
+      if (ids.length > 0) await api.reorderCategories(ids);
+      await cats.reload();
     } catch (e) {
       await dialog.fail(e, "No se pudo guardar el orden");
     } finally {
-      setBusy(false);
+      draftRef.current = null;
+      setDraftRoots(null);
     }
-  };
-
-  const moveRoot = (idx: number, dir: -1 | 1) => {
-    setDraftRoots((prev) => {
-      if (!prev) return prev;
-      const target = idx + dir;
-      if (target < 0 || target >= prev.length) return prev;
-      const next = [...prev];
-      const [item] = next.splice(idx, 1);
-      next.splice(target, 0, item!);
-      return next;
-    });
-    setDirtyGroups((prev) => new Set(prev).add("__root__"));
-  };
-
-  const moveChild = (rootId: string, idx: number, dir: -1 | 1) => {
-    setDraftRoots((prev) => {
-      if (!prev) return prev;
-      return prev.map((r) => {
-        if (r.id !== rootId) return r;
-        const kids = [...(r.children ?? [])];
-        const target = idx + dir;
-        if (target < 0 || target >= kids.length) return r;
-        const [item] = kids.splice(idx, 1);
-        kids.splice(target, 0, item!);
-        return { ...r, children: kids };
-      });
-    });
-    setDirtyGroups((prev) => new Set(prev).add(rootId));
   };
 
   const openCreate = (parentId: string | null = null) => {
@@ -176,7 +247,7 @@ export function CategoriesScreen() {
       parentId,
       name: "",
       icon: parentId ? (parent?.icon ?? "pricetag-outline") : "pricetag-outline",
-      color: parentId ? null : CATEGORY_COLORS[0]!,
+      color: parentId ? null : CATEGORY_COLORS[1]!,
       kind: parent?.kind ?? "both",
     });
   };
@@ -189,7 +260,7 @@ export function CategoriesScreen() {
       parentId: cat.parentId,
       name: cat.name,
       icon: cat.icon ?? (cat.parentId ? "pricetag-outline" : "folder-outline"),
-      color: cat.parentId ? null : (cat.color ?? CATEGORY_COLORS[0]!),
+      color: cat.parentId ? null : (cat.color ?? CATEGORY_COLORS[1]!),
       kind: cat.kind ?? "both",
     });
   };
@@ -259,65 +330,24 @@ export function CategoriesScreen() {
     catch (e) { await dialog.fail(e, "No se pudo eliminar"); }
   };
 
-  const canReorder = tab === "active" && (activeRoots.length > 1 || activeRoots.some((r) => (r.children ?? []).length > 1));
   const formParent = form?.parentId ? activeRoots.find((r) => r.id === form.parentId) ?? allRoots.find((r) => r.id === form.parentId) : null;
   const formPreviewColor = form?.parentId
     ? softenCategoryColor(formParent?.color ?? colors.primary)
     : (form?.color ?? colors.primary);
+  const colorRow1 = CATEGORY_COLORS.slice(0, 14);
+  const colorRow2 = CATEGORY_COLORS.slice(14);
 
   return (
     <Screen
       title="Categorías"
       refreshing={refreshing}
       onRefresh={onRefresh}
+      scrollEnabled={!drag}
       panHandlers={swipe}
-      right={
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {canReorder && (
-            <TouchableOpacity
-              onPress={reordering ? finishReorder : startReorder}
-              disabled={busy}
-              activeOpacity={0.75}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 4,
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                borderRadius: 999,
-                backgroundColor: reordering ? colors.primary : colors.card,
-                borderWidth: 1,
-                borderColor: reordering ? colors.primary : colors.border,
-              }}
-            >
-              <Ionicons
-                name={reordering ? "checkmark" : "swap-vertical-outline"}
-                size={15}
-                color={reordering ? colors.onPrimary : colors.text}
-              />
-              <Text style={{ color: reordering ? colors.onPrimary : colors.text, fontSize: 12.5, fontFamily: "AsapSemiBold" }}>
-                {reordering ? "Listo" : "Ordenar"}
-              </Text>
-            </TouchableOpacity>
-          )}
-          {!reordering && (
-            <TouchableOpacity
-              onPress={() => openCreate(null)}
-              activeOpacity={0.75}
-              accessibilityLabel="Nueva categoría"
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors.primary,
-              }}
-            >
-              <Ionicons name="add" size={20} color={colors.onPrimary} />
-            </TouchableOpacity>
-          )}
-        </View>
+      footer={
+        tab === "active" ? (
+          <Button title="Nueva categoría" icon="add" onPress={() => openCreate(null)} />
+        ) : undefined
       }
     >
       {/* Sub-pestañas Activas | Archivadas */}
@@ -330,7 +360,6 @@ export function CategoriesScreen() {
           return (
             <TouchableOpacity
               key={t.id}
-              disabled={reordering}
               onPress={() => setTab(t.id)}
               activeOpacity={0.8}
               style={{
@@ -339,7 +368,6 @@ export function CategoriesScreen() {
                 borderRadius: 10,
                 alignItems: "center",
                 backgroundColor: on ? colors.primarySurface : "transparent",
-                opacity: reordering && !on ? 0.45 : 1,
               }}
             >
               <Text style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13.5, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
@@ -350,7 +378,7 @@ export function CategoriesScreen() {
         })}
       </View>
 
-      {tab === "active" && !reordering && (
+      {tab === "active" && (
         <View style={{ paddingHorizontal: 4, gap: 2 }}>
           <SwitchRow
             label="Categorización automática"
@@ -363,12 +391,6 @@ export function CategoriesScreen() {
         </View>
       )}
 
-      {reordering && (
-        <Notice tone="info">
-          Usa las flechas para ordenar tus categorías. Al terminar, toca «Listo».
-        </Notice>
-      )}
-
       {cats.loading && !cats.data ? (
         <Loading />
       ) : cats.error ? (
@@ -379,24 +401,57 @@ export function CategoriesScreen() {
             icon="pricetags-outline"
             title="Sin categorías"
             text="Crea tus categorías con ícono y color para organizar tus movimientos."
-            action={<Button title="Nueva categoría" icon="add" onPress={() => openCreate(null)} />}
           />
         ) : (
-          <View>
+          <View
+            onTouchStart={(e) => { touchYRef.current = e.nativeEvent.pageY; }}
+            onTouchMove={(e) => { if (dragRef.current) handleTouchMove(e.nativeEvent.pageY); }}
+            onTouchEnd={() => { if (dragRef.current) void endDrag(); }}
+            onTouchCancel={() => { if (dragRef.current) void endDrag(); }}
+          >
+            {displayedActive.length > 1 && (
+              <Txt size={11.5} muted style={{ paddingHorizontal: 4, marginBottom: 4 }}>
+                Mantén presionada una categoría para moverla arriba o abajo.
+              </Txt>
+            )}
             {displayedActive.map((c, idx) => {
               const kids = c.children ?? [];
               const isCollapsed = !!collapsed[c.id];
               const vis = resolveCategoryVisual(c, null, colors.primary);
               const kindTag = categoryKindLabel(c.kind);
               const branchColor = softenCategoryColor(vis.color, 0.55);
+              const isGrabbed = drag?.type === "root" && drag.id === c.id;
 
               return (
-                <View key={c.id} style={{ borderTopWidth: idx === 0 ? 0 : 1, borderTopColor: colors.border, paddingVertical: 10 }}>
+                <View
+                  key={c.id}
+                  onLayout={(e) => { rowHeightsRef.current[c.id] = e.nativeEvent.layout.height; }}
+                  style={{
+                    borderTopWidth: idx === 0 || isGrabbed ? 0 : 1,
+                    borderTopColor: colors.border,
+                    paddingVertical: 10,
+                    ...(isGrabbed ? {
+                      backgroundColor: colors.card,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: colors.primary,
+                      paddingHorizontal: 10,
+                      marginHorizontal: -10,
+                      transform: [{ translateY: dragDy }, { scale: 1.02 }],
+                      zIndex: 20,
+                      elevation: 6,
+                    } : null),
+                  }}
+                >
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                     <TouchableOpacity
-                      activeOpacity={kids.length > 0 ? 0.7 : 1}
+                      activeOpacity={0.75}
+                      delayLongPress={240}
+                      onLongPress={() => beginDrag("root", c.id)}
                       onPress={() => {
-                        if (kids.length > 0) setCollapsed((p) => ({ ...p, [c.id]: !p[c.id] }));
+                        if (!dragRef.current && kids.length > 0) {
+                          setCollapsed((p) => ({ ...p, [c.id]: !p[c.id] }));
+                        }
                       }}
                       style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}
                     >
@@ -418,7 +473,7 @@ export function CategoriesScreen() {
                           </Text>
                         )}
                       </View>
-                      {kids.length > 0 && (
+                      {kids.length > 0 && !isGrabbed && (
                         <Ionicons
                           name={isCollapsed ? "chevron-forward" : "chevron-down"}
                           size={16}
@@ -427,23 +482,8 @@ export function CategoriesScreen() {
                       )}
                     </TouchableOpacity>
 
-                    {reordering ? (
-                      <View style={{ flexDirection: "row", gap: 4 }}>
-                        <TouchableOpacity
-                          disabled={idx === 0}
-                          onPress={() => moveRoot(idx, -1)}
-                          style={{ width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, opacity: idx === 0 ? 0.3 : 1 }}
-                        >
-                          <Ionicons name="arrow-up" size={16} color={colors.text} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          disabled={idx === displayedActive.length - 1}
-                          onPress={() => moveRoot(idx, 1)}
-                          style={{ width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, opacity: idx === displayedActive.length - 1 ? 0.3 : 1 }}
-                        >
-                          <Ionicons name="arrow-down" size={16} color={colors.text} />
-                        </TouchableOpacity>
-                      </View>
+                    {isGrabbed ? (
+                      <Ionicons name="reorder-two-outline" size={22} color={colors.primary} />
                     ) : (
                       <TouchableOpacity
                         onPress={() => setMenu({ cat: c })}
@@ -462,46 +502,57 @@ export function CategoriesScreen() {
                       {kids.map((k, ki) => {
                         const last = ki === kids.length - 1;
                         const kVis = resolveCategoryVisual(k, c, colors.primary);
+                        const kGrabbed = drag?.type === "child" && drag.id === k.id;
                         return (
-                          <View key={k.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 40 }}>
-                            <View style={{ width: 28, alignSelf: "stretch" }}>
-                              <View style={{ position: "absolute", left: 10, top: 0, bottom: last ? "50%" : 0, width: 2, backgroundColor: branchColor, borderRadius: 1 }} />
-                              <View style={{ position: "absolute", left: 10, top: "50%", width: 12, height: 2, marginTop: -1, backgroundColor: branchColor, borderRadius: 1 }} />
-                            </View>
-                            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 6 }}>
+                          <View
+                            key={k.id}
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              minHeight: 40,
+                              ...(kGrabbed ? {
+                                backgroundColor: colors.card,
+                                borderRadius: 12,
+                                borderWidth: 1,
+                                borderColor: colors.primary,
+                                paddingHorizontal: 8,
+                                transform: [{ translateY: dragDy }, { scale: 1.02 }],
+                                zIndex: 20,
+                                elevation: 5,
+                              } : null),
+                            }}
+                          >
+                            {!kGrabbed && (
+                              <View style={{ width: 28, alignSelf: "stretch" }}>
+                                <View style={{ position: "absolute", left: 10, top: 0, bottom: last ? "50%" : 0, width: 2, backgroundColor: branchColor, borderRadius: 1 }} />
+                                <View style={{ position: "absolute", left: 10, top: "50%", width: 12, height: 2, marginTop: -1, backgroundColor: branchColor, borderRadius: 1 }} />
+                              </View>
+                            )}
+                            <TouchableOpacity
+                              activeOpacity={0.75}
+                              delayLongPress={240}
+                              onLongPress={() => beginDrag("child", k.id, c.id)}
+                              onPress={() => { if (!dragRef.current) setMenu({ cat: k, parent: c }); }}
+                              style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 6 }}
+                            >
                               <Ionicons name={kVis.icon} size={18} color={kVis.color} />
                               <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 14.5, fontFamily: "AsapMedium" }}>
                                 {k.name}
                               </Text>
-                              {reordering ? (
-                                <View style={{ flexDirection: "row", gap: 4 }}>
-                                  <TouchableOpacity
-                                    disabled={ki === 0}
-                                    onPress={() => moveChild(c.id, ki, -1)}
-                                    style={{ width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, opacity: ki === 0 ? 0.3 : 1 }}
-                                  >
-                                    <Ionicons name="arrow-up" size={14} color={colors.text} />
-                                  </TouchableOpacity>
-                                  <TouchableOpacity
-                                    disabled={ki === kids.length - 1}
-                                    onPress={() => moveChild(c.id, ki, 1)}
-                                    style={{ width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, opacity: ki === kids.length - 1 ? 0.3 : 1 }}
-                                  >
-                                    <Ionicons name="arrow-down" size={14} color={colors.text} />
-                                  </TouchableOpacity>
-                                </View>
-                              ) : (
-                                <TouchableOpacity
-                                  onPress={() => setMenu({ cat: k, parent: c })}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`Acciones de ${k.name}`}
-                                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                                  style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" }}
-                                >
-                                  <Ionicons name="ellipsis-horizontal" size={16} color={colors.muted} />
-                                </TouchableOpacity>
-                              )}
-                            </View>
+                            </TouchableOpacity>
+                            {kGrabbed ? (
+                              <Ionicons name="reorder-two-outline" size={20} color={colors.primary} />
+                            ) : (
+                              <TouchableOpacity
+                                onPress={() => setMenu({ cat: k, parent: c })}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Acciones de ${k.name}`}
+                                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" }}
+                              >
+                                <Ionicons name="ellipsis-horizontal" size={16} color={colors.muted} />
+                              </TouchableOpacity>
+                            )}
                           </View>
                         );
                       })}
@@ -597,7 +648,7 @@ export function CategoriesScreen() {
         visible={!!form}
         onClose={() => { if (!busy) setForm(null); }}
         title={form?.mode === "edit" ? "Editar categoría" : form?.parentId ? "Nueva subcategoría" : "Nueva categoría"}
-        maxHeight={0.85}
+        maxHeight={0.88}
       >
         {form && (
           <View style={{ gap: 14, paddingBottom: 12 }}>
@@ -610,26 +661,67 @@ export function CategoriesScreen() {
               maxLength={60}
             />
 
+            {/* Selector horizontal limpio de categoría padre (solo al crear) */}
             {form.mode === "create" && activeRoots.length > 0 && (
-              <Choice
-                inline
-                label="Dentro de"
-                value={form.parentId ?? "__root__"}
-                onChange={(v) => {
-                  const pid = v === "__root__" ? null : v;
-                  const p = pid ? activeRoots.find((r) => r.id === pid) : null;
-                  setForm({
-                    ...form,
-                    parentId: pid,
-                    color: pid ? null : (form.color ?? CATEGORY_COLORS[0]!),
-                    kind: p ? (p.kind ?? "both") : form.kind,
-                  });
-                }}
-                options={[
-                  { id: "__root__", label: "Categoría principal" },
-                  ...activeRoots.map((c) => ({ id: c.id, label: c.name })),
-                ]}
-              />
+              <View style={{ gap: 6 }}>
+                <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
+                  Ubicación
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ flexGrow: 0 }}
+                  contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+                >
+                  <TouchableOpacity
+                    onPress={() => setForm({ ...form, parentId: null, color: form.color ?? CATEGORY_COLORS[1]! })}
+                    activeOpacity={0.75}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                      paddingHorizontal: 13,
+                      paddingVertical: 8,
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: form.parentId === null ? colors.primary : colors.border,
+                      backgroundColor: form.parentId === null ? colors.primarySurface : colors.card,
+                    }}
+                  >
+                    <Ionicons name="folder-outline" size={15} color={form.parentId === null ? colors.primary : colors.textSecondary} />
+                    <Text style={{ color: form.parentId === null ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: form.parentId === null ? "AsapBold" : "AsapMedium" }}>
+                      Principal
+                    </Text>
+                  </TouchableOpacity>
+                  {activeRoots.map((c) => {
+                    const active = form.parentId === c.id;
+                    const cVis = resolveCategoryVisual(c, null, colors.primary);
+                    return (
+                      <TouchableOpacity
+                        key={c.id}
+                        onPress={() => setForm({ ...form, parentId: c.id, color: null, kind: c.kind ?? "both" })}
+                        activeOpacity={0.75}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 6,
+                          paddingHorizontal: 13,
+                          paddingVertical: 8,
+                          borderRadius: 999,
+                          borderWidth: 1,
+                          borderColor: active ? cVis.color : colors.border,
+                          backgroundColor: active ? `${cVis.color}1E` : colors.card,
+                        }}
+                      >
+                        <Ionicons name={cVis.icon} size={15} color={cVis.color} />
+                        <Text style={{ color: active ? colors.text : colors.textSecondary, fontSize: 13, fontFamily: active ? "AsapBold" : "AsapMedium" }}>
+                          {c.name}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
             )}
 
             {!form.parentId && (
@@ -665,7 +757,7 @@ export function CategoriesScreen() {
               </View>
             )}
 
-            {/* Color (o herencia suave en subcategoría) */}
+            {/* Color: 2 filas desplazables (28 colores) o herencia suave en subcategoría */}
             <View style={{ gap: 8 }}>
               <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
                 Color
@@ -678,39 +770,50 @@ export function CategoriesScreen() {
                   </Txt>
                 </View>
               ) : (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 2, paddingVertical: 2 }}>
-                  {CATEGORY_COLORS.map((hex) => {
-                    const selected = (form.color ?? CATEGORY_COLORS[0]) === hex;
-                    return (
-                      <TouchableOpacity
-                        key={hex}
-                        onPress={() => setForm({ ...form, color: hex })}
-                        activeOpacity={0.8}
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 17,
-                          backgroundColor: hex,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderWidth: selected ? 2.5 : 0,
-                          borderColor: colors.text,
-                        }}
-                      >
-                        {selected && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
-                      </TouchableOpacity>
-                    );
-                  })}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+                  <View style={{ gap: 8, paddingHorizontal: 2, paddingVertical: 2 }}>
+                    {[colorRow1, colorRow2].map((row, ri) => (
+                      <View key={ri} style={{ flexDirection: "row", gap: 10 }}>
+                        {row.map((hex) => {
+                          const selected = (form.color ?? CATEGORY_COLORS[1]) === hex;
+                          return (
+                            <TouchableOpacity
+                              key={hex}
+                              onPress={() => setForm({ ...form, color: hex })}
+                              activeOpacity={0.8}
+                              style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: 16,
+                                backgroundColor: hex,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                borderWidth: selected ? 2.5 : 0,
+                                borderColor: colors.text,
+                              }}
+                            >
+                              {selected && <Ionicons name="checkmark" size={15} color="#FFFFFF" />}
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    ))}
+                  </View>
                 </ScrollView>
               )}
             </View>
 
-            {/* Selector de ícono */}
+            {/* Selector de 64 íconos en grilla desplazable compacta */}
             <View style={{ gap: 8 }}>
               <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
                 Ícono
               </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <ScrollView
+                nestedScrollEnabled
+                showsVerticalScrollIndicator={false}
+                style={{ maxHeight: 196 }}
+                contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 2 }}
+              >
                 {CATEGORY_ICONS.map((ic) => {
                   const selected = form.icon === ic.name;
                   return (
@@ -734,11 +837,11 @@ export function CategoriesScreen() {
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScrollView>
             </View>
 
             <Button
-              title={form.mode === "create" ? "Crear" : "Guardar"}
+              title={form.mode === "create" ? "Crear categoría" : "Guardar cambios"}
               disabled={!form.name.trim()}
               busy={busy}
               onPress={saveForm}
