@@ -1,297 +1,145 @@
-# EVA — Manual de uso de la paleta de colores
+# EVA — Manual del sistema de color
 
-Guía de referencia para aplicar los tokens de color de forma consistente en toda la app (pantallas, componentes del design system `EVA*` y estados de UI). Válido para `ThemeContext` en modo claro y oscuro.
+Guía de referencia para aplicar los tokens de color de forma consistente en toda la app (pantallas, componentes `EVA*`, pestañas y estados de UI). Válido para `ThemeContext` en modo claro y oscuro.
 
-> **v2 — Paleta oscura rediseñada y verificada.** Todos los ratios de contraste de este documento están calculados con la fórmula de luminancia relativa de WCAG 2.1, no estimados a ojo. La versión anterior de la paleta oscura tenía tres fallos de accesibilidad medibles, documentados en la sección 14.
+> **v3 — Sistema multi-paleta (7 paletas en OKLCH, claro y oscuro).** Actualizado al código vigente en [`src/constants/Colors.ts`](../src/constants/Colors.ts). Todos los contrastes se verifican automáticamente con WCAG 2.x y APCA en [`src/constants/__tests__/colors.test.ts`](../src/constants/__tests__/colors.test.ts).
 
 ---
 
-## 1. Tokens base
+## 1. Arquitectura en 3 capas
 
-| Token | Rol | Claro | Oscuro |
+El sistema de color separa **neutros**, **marca/secciones** y **semánticos** para que las 7 paletas compartan exactamente la misma interfaz (`ThemeColors`) y ninguna pantalla dependa de colores fijos:
+
+1. **Neutros:** `background`, `card`, `elevated`, `border`, `borderStrong`, `text`, `textSecondary`, `muted`. El modo claro se deriva de la misma rampa de matiz que el modo oscuro con claridad invertida.
+2. **Marca, FAB y secciones:** `primary` / `tint`, `primarySurface`, `onPrimary`, `onPrimaryTint`, `onPrimaryMuted`, `fab`, `onFab`, `accent`, `onAccent`, `accentStrong`, y `sections.{home,money,services,people,plan,more}` (`ink` + `tint`) con igual claridad y croma en OKLCH (solo cambia el matiz por sección).
+3. **Semánticos y alertas:** `income` / `incomeStrong`, `expense` / `expenseStrong`, `warning` / `warningStrong`, superficies de acción (`dangerSurface`, `successSurface`, `warningSurface`, `onWarning`) y el mapa `alert.{success,error,warning,info}` (`bg`, `border`, `icon`).
+
+**Regla general:** `income`/`expense`/`warning` base se usan en íconos, chips y rellenos pequeños (≥ 3:1). Las variantes `Strong` se usan cuando el color va en **texto o montos** (≥ 4.5:1): en modo claro son más oscuros que la base y en modo oscuro son más claros.
+
+---
+
+## 2. Paleta 1 · Pizarra (identidad por defecto)
+
+Es la identidad principal de EVA (usada también en `EVA-Web`, el ícono del APK y la pantalla de carga): rampa de grises azulados con azul de marca y acento ámbar.
+
+| Token | Rol | Claro (`slateLight`) | Oscuro (`slateDark`) |
 |---|---|---|---|
-| `text` | Texto principal | `#0C1B26` | `#F1F5F9` |
-| `textSecondary` | Texto secundario | `#6B7785` | `#A8B6C2` |
-| `muted` | Texto apagado / deshabilitado | `#78899E` | `#8496A6` |
-| `background` | Fondo base | `#FFFFFF` | `#0B141C` |
-| `card` | Tarjetas / superficies elevadas | `#F1F4F7` | `#16222E` |
-| `elevated` | Modales, bottom sheets, menús | `#FFFFFF` | `#1E2C3A` |
-| `border` | Bordes decorativos y separadores | `#E2E8F0` | `#2A3B4D` |
-| `borderStrong` | Bordes funcionales (inputs, foco) | `#78899E` | `#5E7B96` |
-| `primary` / `tint` | Acento de marca (texto, íconos, links) | `#1F7ECC` | `#5CB0EE` |
-| `primarySurface` | Relleno de marca (tarjetas, botones) | `#1A6FB5` | `#14568C` |
+| `text` | Texto principal | `#06141B` | `#CCD0CF` |
+| `textSecondary` | Texto secundario | `#4A5C6A` | `#AEBBC6` |
+| `muted` | Texto apagado / placeholders | `#5A6A7E` | `#9BA8AB` |
+| `background` | Fondo base (nivel 0) | `#F7F9F9` | `#06141B` |
+| `card` | Tarjetas, filas, tab bar (nivel 1) | `#ECEFEF` | `#11212D` |
+| `elevated` | Modales, bottom sheets, menús (nivel 2) | `#FFFFFF` | `#253745` |
+| `border` | Bordes decorativos y separadores | `#CCD0CF` | `#253745` |
+| `borderStrong` | Bordes funcionales (inputs, foco) | `#6F8190` | `#5B7080` |
+| `primary` / `tint` | Acento de marca (links, íconos, selección) | `#0369B2` | `#68BCFB` |
+| `primarySurface` | Relleno de marca (botones, tarjetas) | `#1A6FB5` | `#14568C` |
 | `onPrimary` | Texto/ícono sobre `primarySurface` | `#FFFFFF` | `#FFFFFF` |
-| `income` | Ingresos (íconos, chips) | `#4CAF50` | `#5FCB6E` |
-| `incomeStrong` | Ingresos (texto, montos) | `#1E8A3C` | `#7BD98A` |
-| `expense` | Gastos (íconos, chips) | `#E63946` | `#FF6B76` |
-| `expenseStrong` | Gastos (texto, montos) | `#C21F2C` | `#FF8A93` |
-| `warning` | Advertencias | `#F59E0B` | `#FBBF24` |
+| `onPrimaryTint` | Texto/ícono sobre `primary` | `#FFFFFF` | `#06121B` |
+| `onPrimaryMuted` | Texto secundario sólido sobre `primarySurface` | `#EAF3FB` | `#DCEBF7` |
+| `fab` / `onFab` | Botón flotante `+` y su ícono | `#0369B2` / `#FFFFFF` | `#68BCFB` / `#06121B` |
+| `accent` / `accentStrong` | Acento cálido (relleno / texto) | `#E8A317` / `#A64A02` | `#FBBF24` / `#FBBF24` |
+| `income` / `incomeStrong` | Ingresos (ícono / texto) | `#34963A` / `#047029` | `#5FCB6E` / `#7BD98A` |
+| `expense` / `expenseStrong` | Gastos (ícono / texto) | `#CC1E32` / `#B91D2A` | `#FF7E87` / `#FF979D` |
+| `warning` / `warningStrong` | Advertencias (ícono / texto) | `#BA7403` / `#A64A02` | `#FBBF24` / `#FBBF24` |
+| `dangerSurface` | Botón destructivo | `#B91D2A` | `#C42D40` |
+| `successSurface` | Superficie de confirmación | `#047029` | `#1F7A3A` |
+| `warningSurface` / `onWarning` | Superficie de advertencia y texto encima | `#A64A02` / `#FFFFFF` | `#FBBF24` / `#06141B` |
 
-**Regla general:** `income`/`expense`/`warning` en su tono base se usan en íconos, chips y fondos pequeños. Los `-strong` se usan cuando el color va sobre texto (montos, títulos). En modo claro los `-strong` son **más oscuros** que la base; en modo oscuro son **más claros** — la lógica es la misma (alejarse del fondo), el sentido se invierte.
+### Colores por sección (`sections` en Pizarra)
 
----
+Usados en la pestaña activa de `EVATabBar` y acentos suaves de encabezado (nunca en bloques gigantes):
 
-## 2. Contraste verificado (modo oscuro)
-
-Ratios calculados sobre `background` `#0B141C` y sobre `card` `#16222E`:
-
-| Token | Valor | vs `background` | vs `card` | Nivel |
-|---|---|---|---|---|
-| `text` | `#F1F5F9` | 16.95:1 | 14.72:1 | AAA |
-| `textSecondary` | `#A8B6C2` | 8.96:1 | 7.78:1 | AAA |
-| `muted` | `#8496A6` | 6.10:1 | 5.29:1 | AA |
-| `primary` | `#5CB0EE` | 7.87:1 | 6.83:1 | AAA / AA |
-| `income` | `#5FCB6E` | 9.07:1 | 7.87:1 | AAA |
-| `incomeStrong` | `#7BD98A` | 10.73:1 | 9.32:1 | AAA |
-| `expense` | `#FF6B76` | 6.73:1 | 6.12:1 | AA |
-| `expenseStrong` | `#FF8A93` | 8.23:1 | 7.15:1 | AAA |
-| `warning` | `#FBBF24` | 11.12:1 | 9.66:1 | AAA |
-| `onPrimary` sobre `primarySurface` | `#FFFFFF` / `#14568C` | — | 7.67:1 | AAA |
-| `borderStrong` | `#5E7B96` | — | 3.65:1 | AA (gráfico) |
-
-Todos los tokens de texto superan el mínimo de 4.5:1. `borderStrong` supera el mínimo de 3:1 que aplica a elementos gráficos.
-
----
-
-## 3. Escala de superficies (por qué hay tres, no una)
-
-En modo claro la jerarquía se construye con **sombras**: todo es blanco y lo elevado proyecta sombra. En modo oscuro las sombras son casi invisibles — la jerarquía se construye **subiendo la luminosidad** de la superficie.
-
-| Nivel | Token | Oscuro | Separación vs fondo | Cuándo |
-|---|---|---|---|---|
-| 0 | `background` | `#0B141C` | — | Fondo de pantalla |
-| 1 | `card` | `#16222E` | 1.15:1 | Tarjetas, filas de lista, tab bar |
-| 2 | `elevated` | `#1E2C3A` | 1.31:1 | Modales, bottom sheets, menús |
-
-**Por qué se subió `card` de `#131E29` a `#16222E`:** el valor anterior daba solo 1.10:1 contra el fondo — en pantallas de móvil con brillo bajo, las tarjetas del Dashboard se fundían con el fondo y la interfaz se leía como un bloque plano. `#16222E` mantiene el mismo tono azul-pizarra de marca y hace la tarjeta perceptible sin volverla gris claro.
-
-**Regla:** nunca uses una sombra como único separador en modo oscuro. Si un elemento tiene que "flotar", súbelo un nivel de superficie; la sombra es refuerzo, no el mecanismo.
-
----
-
-## 4. `primary` vs `primarySurface` — el token que faltaba
-
-Este es el cambio más importante de la v2, y resuelve un fallo de accesibilidad que existía **también en modo claro**.
-
-El problema: un solo token `primary` estaba cumpliendo dos trabajos con requisitos opuestos.
-
-- Como **acento** (texto de link, ícono activo, spinner) va sobre fondo oscuro → necesita ser **claro**.
-- Como **relleno** (tarjeta de saldo con texto blanco encima) → necesita ser **oscuro**, o el blanco encima no contrasta.
-
-Con `#4FA6E8` (el `primary` oscuro anterior), el texto blanco encima daba **2.64:1** — falla incluso para texto grande. Y en modo claro, `#1F7ECC` con blanco da 4.27:1: pasa para el monto grande, pero falla para los labels pequeños de la misma tarjeta.
-
-La solución son dos tokens separados:
-
-| | Claro | Oscuro |
+| Sección | Claro (`ink` / `tint`) | Oscuro (`ink` / `tint`) |
 |---|---|---|
-| `primary` (acento sobre fondo) | `#1F7ECC` | `#5CB0EE` |
-| `primarySurface` (relleno) | `#1A6FB5` | `#14568C` |
-| `onPrimary` (encima del relleno) | `#FFFFFF` | `#FFFFFF` |
+| `home` (Inicio) | `#0465AF` / `#E1EEFA` | `#7EBDFD` / `#192F46` |
+| `money` (Dinero) | `#02736E` / `#D9F3F0` | `#3ED0C8` / `#033633` |
+| `services` (Servicios) | `#9B3B6E` / `#F8E6EF` | `#F197C2` / `#412331` |
+| `people` (Personas / Préstamos) | `#6A4FA9` / `#ECE8F8` | `#BDA8FC` / `#302844` |
+| `plan` (Plan) | `#716402` / `#F0EDD6` | `#C9B957` / `#342E0D` |
+| `more` (Más) | `#576574` / `#E3E8EB` | `#A9B9CA` / `#2A2E33` |
 
-### Regla crítica: no uses blanco translúcido sobre `primarySurface`
+---
 
-Es el error que hay hoy en la tarjeta de saldo del Dashboard. Medido sobre `primarySurface` claro `#1A6FB5`:
+## 3. Las 7 paletas disponibles (`Más → Apariencia`)
 
-| Uso | Contraste | Veredicto |
+Todas las paletas se construyen ajustando claridad en **OKLCH** (conservando matiz y croma) y tienen pruebas automáticas de contraste para ambos modos:
+
+| # | ID | Nombre | Descripción | Fondo (C / O) | `primary` (C / O) | `primarySurface` (C / O) | `fab` (C / O) | `accent` (C / O) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `slate` | **Pizarra** *(defecto)* | Grises azulados con azul de marca | `#F7F9F9` / `#06141B` | `#0369B2` / `#68BCFB` | `#1A6FB5` / `#14568C` | `#0369B2` / `#68BCFB` | `#E8A317` / `#FBBF24` |
+| 2 | `violet` | **Violeta** | Violeta profundo con acento naranja | `#FBF9FF` / `#1F0B44` | `#9839DE` / `#D0A4FE` | `#8A2BD0` / `#7A2DC2` | `#F69A36` / `#F69A36` | `#F69A36` / `#F69A36` |
+| 3 | `forest` | **Bosque** | Pino oscuro, salvia y crema natural | `#F6F7F2` / `#0F1F17` | `#305E33` / `#8CC38E` | `#3E5A3F` / `#3E5A3F` | `#3E5A3F` / `#8CC38E` | `#C7CBB8` / `#C7CBB8` |
+| 4 | `espresso` | **Espresso** | Cacao cálido, caramelo y arena | `#FAF7F2` / `#1A120E` | `#74461A` / `#DDA271` | `#6B4A2E` / `#6B4A2E` | `#6B4A2E` / `#DDA271` | `#C8A37E` / `#D5C4AE` |
+| 5 | `amethyst` | **Amatista** | Índigo nocturno y lavanda suave | `#F8F7FC` / `#0E0B1D` | `#5A3B8C` / `#BB9DF8` | `#5A3B8C` / `#5A3B8C` | `#5A3B8C` / `#BB9DF8` | `#C9C2E3` / `#C9C2E3` |
+| 6 | `mauve` | **Malva** | Grafito ciruela minimalista y sereno | `#F8F6FA` / `#17151C` | `#6F5D7E` / `#BEA9D1` | `#45404F` / `#564E63` | `#45404F` / `#BEA9D1` | `#C5BDCE` / `#CFC8D8` |
+| 7 | `glacier` | **Glaciar** | Niebla menta con acento rosa pastel | `#F1F7F7` / `#101B1C` | `#276F73` / `#7BBBBF` | `#376C70` / `#2E6266` | `#376C70` / `#F7CBCA` | `#F7CBCA` / `#F7CBCA` |
+
+> **Sincronización con la web:** `EVA-Web/src/app/globals.css` replica las variables de **Paleta 1 · Pizarra**. Si cambia la paleta por defecto aquí, actualizar también `globals.css`.
+
+---
+
+## 4. Escala de superficies y contraste sobre marca
+
+### Tres niveles de superficie
+En modo claro la jerarquía puede apoyarse en sombras sutiles; en modo oscuro las sombras son casi invisibles y la jerarquía se construye **subiendo la luminosidad**:
+
+| Nivel | Token | Cuándo se usa |
 |---|---|---|
-| `text-white` (100%) | 5.27:1 | ✅ AA |
-| `text-white/80` | 3.98:1 | ❌ Falla |
-| `text-white/70` | 3.43:1 | ❌ Falla |
-| `text-white/60` | 2.51:1 | ❌ Falla |
+| 0 | `background` | Fondo base de pantalla |
+| 1 | `card` | Tarjetas de resumen, barra inferior, contenedores |
+| 2 | `elevated` | Modales, bottom sheets, menús desplegables, brillo de skeletons |
 
-**Para jerarquía dentro de una superficie de marca, varía el peso y el tamaño de la fuente, no la opacidad.** Un label en `AsapMedium 12px` sobre blanco sólido se lee como secundario sin sacrificar contraste; el mismo label en blanco al 60% es literalmente ilegible para una parte de tus usuarios.
-
-Si necesitas un segundo nivel de texto sobre marca, usa `onPrimaryMuted`:
-
-| Token | Claro | Oscuro |
-|---|---|---|
-| `onPrimaryMuted` | `#EAF3FB` (4.70:1) | `#DCEBF7` (6.30:1) |
+### `primary` vs `primarySurface`
+- **`primary`**: acento sobre fondo (`background`/`card`) — links, íconos activos, spinners. En oscuro es claro para contrastar contra el fondo.
+- **`primarySurface`**: relleno sólido de botones o tarjetas destacadas con texto `onPrimary` encima. En oscuro es más profundo para sostener el texto blanco.
+- **No uses blanco translúcido** (`text-white/70`, `rgba(255,255,255,0.6)`) sobre `primarySurface`: degrada el contraste por debajo de AA. Para jerarquía sobre superficie de marca, usa `onPrimaryMuted` y varía tamaño/peso tipográfico.
 
 ---
 
-## 5. Sistema de alertas semánticas
+## 5. Alertas semánticas (`alert.*`)
 
-Una alerta necesita **4 capas**: fondo suave, borde, ícono/acento y texto. Set completo para `EVAAlert` / `EVAModal`.
-
-### Success / Confirmación positiva (ej. "Pago registrado")
-| Capa | Claro | Oscuro |
-|---|---|---|
-| Fondo | `rgba(76,175,80,0.12)` | `rgba(95,203,110,0.14)` |
-| Borde | `rgba(76,175,80,0.35)` | `rgba(95,203,110,0.35)` |
-| Ícono / acento | `#1E8A3C` | `#7BD98A` |
-| Texto | `text` | `text` |
-
-### Error / Peligro (ej. "No se pudo procesar el pago", eliminar servicio)
-| Capa | Claro | Oscuro |
-|---|---|---|
-| Fondo | `rgba(230,57,70,0.10)` | `rgba(255,107,118,0.14)` |
-| Borde | `rgba(230,57,70,0.35)` | `rgba(255,107,118,0.35)` |
-| Ícono / acento | `#C21F2C` | `#FF8A93` |
-| Texto | `text` | `text` |
-
-### Warning / Advertencia (ej. "Suscriptor no ha pagado", "Meta atrasada")
-| Capa | Claro | Oscuro |
-|---|---|---|
-| Fondo | `rgba(245,158,11,0.12)` | `rgba(251,191,36,0.14)` |
-| Borde | `rgba(245,158,11,0.35)` | `rgba(251,191,36,0.35)` |
-| Ícono / acento | `#B45309` | `#FBBF24` |
-| Texto | `text` | `text` |
-
-### Info / Confirmación neutra (ej. "¿Deseas continuar?", tips)
-| Capa | Claro | Oscuro |
-|---|---|---|
-| Fondo | `rgba(31,126,204,0.10)` | `rgba(92,176,238,0.12)` |
-| Borde | `rgba(31,126,204,0.30)` | `rgba(92,176,238,0.30)` |
-| Ícono / acento | `primary` | `primary` |
-| Texto | `text` | `text` |
-
-**Por qué así:** el fondo nunca es el color sólido —eso se ve como banner agresivo y falla en accesibilidad si hay texto encima—. Usar el color a baja opacidad sobre `background`/`card` da una superficie "tintada" legible, y el texto siempre queda en `text` (nunca en el color semántico), así se garantiza contraste alto sin depender del tono exacto de cada estado.
-
-**Nota para modo oscuro:** las capas tintadas se calculan sobre la superficie donde se apoyan. Una alerta dentro de un modal (`elevated`) queda ligeramente más clara que la misma alerta sobre `background`; es correcto y refuerza la jerarquía.
-
-**Modales de confirmación destructiva** (`EVAModal` para "Eliminar suscripción", "Eliminar contacto"): usar la variante *Error*, con el botón principal en `expense` y el botón secundario en ghost (ver sección 7).
+Cada alerta semántica usa 4 piezas: fondo translúcido (`alert.<tipo>.bg`), borde (`alert.<tipo>.border`), ícono (`alert.<tipo>.icon`) y texto principal (`text`). Tipos disponibles en todas las paletas: `success`, `error`, `warning` e `info`.
 
 ---
 
-## 6. Jerarquía tipográfica
+## 6. Reglas de uso por componente
 
-- `text` → títulos, montos, nombres de contacto, contenido principal.
-- `textSecondary` → subtítulos, fechas, descripciones, labels de formulario.
-- `muted` → placeholders de `EVAInput`, texto de estados deshabilitados, iconografía inactiva del `EVATabBar`.
-
-No uses `textSecondary` y `muted` de forma intercambiable: si el usuario puede necesitar leerlo con atención (una fecha, un subtítulo), es `textSecondary`; si es decorativo o de apoyo (placeholder, ícono inactivo), es `muted`.
-
-> **Cambio en v2:** `muted` se aclaró en ambos temas (`#94A3B8` → `#78899E` en claro, `#64748B` → `#8496A6` en oscuro). El valor oscuro anterior daba 3.90:1 — por debajo del mínimo de 4.5:1 para texto. Como `muted` se usa en placeholders de input, era texto real fallando contraste, no decoración.
+- **Datos financieros:** ingresos con `incomeStrong` (texto) / `income` (ícono); gastos con `expenseStrong` / `expense`. **Regla de daltonismo:** nunca distinguir un monto solo por color — acompañar siempre con signo (`+` / `-`) o ícono direccional.
+- **Categorías y entidades externas:** las categorías del usuario tienen su propia paleta curada de **28 colores** (con tinte suave para subcategorías); las tarjetas bancarias y marcas externas (bancos, servicios) pueden usar sus colores de marca oficiales.
+- **Confirmaciones destructivas:** acción destructiva con `dangerSurface`; el botón seguro/cancelar («Mantener») lleva el énfasis visual.
+- **Separadores y carga:** separadores siempre con `border`; skeletons con base `card` y shimmer `elevated`; spinners con `primary`.
+- **Pantalla de carga:** `LoadingSplash` usa `background` y logo adaptado al tema (claro/oscuro).
 
 ---
 
-## 7. Botones (`EVAActionButton`)
+## 7. Accesibilidad y prohibiciones
 
-| Variante | Fondo | Texto | Borde |
-|---|---|---|---|
-| Primary | `primarySurface` | `onPrimary` | — |
-| Secondary / Ghost | transparente | `text` | `borderStrong` |
-| Danger | `expense` | `#FFFFFF` | — |
-| Disabled | `card` | `muted` | `border` |
+### Mínimos obligatorios (validados por Jest)
+- Texto normal sobre `background`, `card` y `elevated`: contraste **≥ 4.5:1** (WCAG AA).
+- Texto grande y elementos gráficos (íconos, `borderStrong` en inputs): **≥ 3:1**.
+- Verificación automática en [`src/constants/__tests__/colors.test.ts`](../src/constants/__tests__/colors.test.ts) para las 7 paletas × 2 modos (14 temas).
 
-**Nota:** el borde del botón secundario usa `borderStrong`, no `border`. Un borde es lo único que define un botón fantasma — si no llega a 3:1 contra el fondo, el botón desaparece visualmente. `border` es para separadores decorativos.
-
----
-
-## 8. Inputs (`EVAInput`)
-
-| Estado | Borde | Texto ayuda |
-|---|---|---|
-| Default | `borderStrong` | `textSecondary` |
-| Focus | `primary` (2px) | `textSecondary` |
-| Error | `expense` | `expenseStrong` |
-| Disabled | `border` | `muted`, fondo `card` |
-
-El borde de un input es un elemento gráfico funcional: comunica dónde se puede escribir. Necesita 3:1 mínimo, por eso `borderStrong` y no `border`.
+### Qué NO hacer
+- No uses colores fijos (`#...`) para UI general ni clases de color de NativeWind (`bg-card`, `text-text-primary`): esas clases no reaccionan al cambio dinámico de paleta/tema. Usa siempre `useAppTheme()`. NativeWind se usa para layout, espaciado y tipografía (`flex-1`, `px-6`, `font-asap-bold`).
+- No uses `income`/`expense`/`warning` como relleno sólido a pantalla completa.
+- No uses `#000000` puro como fondo oscuro ni `#FFFFFF` puro como texto principal en modo oscuro (evita *halation* en pantallas OLED).
+- No uses `muted` como único indicador de error o estado crítico.
 
 ---
 
-## 9. Navegación (`EVATabBar`)
-
-- Ítem activo: ícono + label en `primary`.
-- Ítem inactivo: ícono + label en `muted`.
-- Fondo de la barra: `card` con borde superior `border`.
-
----
-
-## 10. Datos financieros (Dashboard, `ServiceHistory`, `ParticipantTimeline`)
-
-- Montos positivos (ingresos, pagos recibidos): `incomeStrong` como texto; `income` como fondo de ícono circular.
-- Montos negativos (gastos, cuotas): `expenseStrong` como texto; `expense` como fondo de ícono.
-- Balance principal / tarjeta destacada: fondo `primarySurface`, texto `onPrimary`. **Nunca** `text` sobre marca, y nunca blanco translúcido (sección 4).
-
-**Regla de daltonismo:** en torno al 8% de los hombres tiene alguna forma de daltonismo rojo-verde, y `income`/`expense` son exactamente ese par. Un monto **nunca** debe distinguirse solo por color: acompaña siempre con el signo (`+`/`-`), un ícono direccional (`trending-up`/`trending-down`), o ambos. Esto ya se hace bien en el Dashboard actual — mantenerlo al construir pantallas nuevas.
-
----
-
-## 11. Metas (`GoalsScreen`)
-
-- Barra de progreso: pista en `border`, relleno en `primary`.
-- Meta completada (100%): relleno puede cambiar a `income` para reforzar el logro.
-- Meta vencida o en riesgo: usar el patrón *Warning* de la sección 5 en la tarjeta de la meta.
-
----
-
-## 12. Avatares, separadores y carga
-
-- `EVAAvatar` con iniciales (sin foto): fondo `card`, texto `textSecondary`, borde `border`.
-- `EVASeparator`: siempre `border`, sin excepción, incluso dentro de tarjetas.
-- Skeletons: base `card`, brillo/shimmer con `elevated`. *(En v1 decía base `border` — en oscuro eso creaba un bloque más claro que la tarjeta que lo contiene, invirtiendo la jerarquía.)*
-- Spinner: `primary`.
-- Fondo de `LoadingSplash`: `background`, logo centrado (SVG claro en tema claro, PNG oscuro en tema oscuro).
-
----
-
-## 13. Contactos (`ContactList`, `AddSubscriberModal`, historial)
-
-- Fila de contacto: fondo `card`, nombre en `text`, último pago/estado en `textSecondary`.
-- Estado "al día": chip con patrón *Success*.
-- Estado "pendiente de pago": chip con patrón *Warning*.
-- Estado "moroso / sin responder": chip con patrón *Error*.
-
----
-
-## 14. Qué cambió en v2 y por qué
-
-| Token | v1 | v2 | Motivo |
-|---|---|---|---|
-| `card` (oscuro) | `#131E29` | `#16222E` | 1.10:1 contra el fondo era imperceptible en móvil |
-| `muted` (oscuro) | `#64748B` | `#8496A6` | 3.90:1 — fallaba el mínimo de texto, y se usa en placeholders |
-| `muted` (claro) | `#94A3B8` | `#78899E` | Mismo problema en claro |
-| `textSecondary` (oscuro) | `#9AA8B4` | `#A8B6C2` | Sube de AA a AAA, sin costo visual |
-| `expenseStrong` (oscuro) | `#FF6B76` | `#FF8A93` | En v1 era idéntico a `expense`, así que la distinción base/strong no existía en oscuro |
-| `incomeStrong` (oscuro) | `#5FCB6E` | `#7BD98A` | Mismo caso |
-| `primarySurface` | — | **nuevo** | Un solo `primary` no puede ser acento y relleno a la vez (sección 4) |
-| `onPrimary` / `onPrimaryMuted` | — | **nuevo** | Elimina el blanco translúcido, que fallaba contraste en ambos temas |
-| `elevated` | — | **nuevo** | En oscuro las sombras no separan; hace falta un tercer nivel de superficie |
-| `borderStrong` | — | **nuevo** | Los bordes de input necesitan 3:1; `border` a 1.62:1 no alcanza |
-
----
-
-## 15. Accesibilidad — mínimos a respetar
-
-- Texto normal sobre `background`/`card`/`elevated`: contraste ≥ 4.5:1.
-- Texto grande (≥18px bold o ≥24px regular) y elementos gráficos (íconos, bordes funcionales de input): ≥ 3:1.
-- Nunca poner `muted` como único indicador de estado (ej. error solo con texto gris): siempre acompañar con ícono o color semántico.
-- Nunca usar color como único portador de información financiera (ver regla de daltonismo, sección 10).
-
----
-
-## 16. Qué NO hacer
-
-- No uses `income`/`expense`/`warning` como color de fondo sólido a pantalla completa o en banners grandes — solo en su versión tintada (sección 5) o en superficies pequeñas (chips, íconos).
-- No mezcles `textSecondary` y `muted` para el mismo tipo de contenido en pantallas distintas — rompe la jerarquía.
-- No apliques `text` directamente sobre `primarySurface` — usa `onPrimary`.
-- **No uses opacidad para crear jerarquía de texto sobre color de marca** — usa peso y tamaño de fuente (sección 4).
-- No definas un sexto tono de gris "por si acaso" — `card`, `elevated`, `border`, `borderStrong`, `textSecondary` y `muted` ya cubren toda la escala.
-- No uses `#000000` puro como fondo oscuro ni `#FFFFFF` puro como texto en oscuro: el contraste extremo produce *halation* (el texto "vibra") en pantallas OLED. Por eso `background` es `#0B141C` y `text` es `#F1F5F9`.
-
----
-
-## 17. Implementación
-
-Estos tokens viven en `src/constants/Colors.ts` y se consumen **exclusivamente** vía el hook `useAppTheme()`:
+## 8. Implementación
 
 ```tsx
 const { colors } = useAppTheme();
+
 <View style={{ backgroundColor: colors.card, borderColor: colors.border }}>
   <Text style={{ color: colors.text }}>Saldo</Text>
 </View>
 ```
 
-**No uses las clases de color de NativeWind** (`bg-card`, `text-text-primary`, etc.) para color. Esas clases leen variables CSS de `global.css` que solo están definidas para modo claro, así que no responden al cambio de tema. NativeWind se sigue usando para layout, espaciado y tipografía (`flex-1`, `px-6`, `font-asap-bold`) — solo el color sale de `Colors.ts`.
-
-Ver `docs/06-auditoria-tecnica.md` sección 2.1 para el detalle de por qué, y `docs/07-plan-de-sprints.md` Sprint 1 para la migración.
-
----
-
-## 18. Documentos relacionados
-
-- `docs/05-convenciones-de-codigo.md` — convenciones de los componentes `EVA*`.
-- `docs/06-auditoria-tecnica.md` — hallazgos de contraste y del sistema de temas.
-- `docs/07-plan-de-sprints.md` — cuándo se aplica esta paleta.
+Archivos clave:
+- [`src/constants/Colors.ts`](../src/constants/Colors.ts) — definición de las 7 paletas, `PALETTE_INFO` y tipos `PaletteId` / `ThemeColors`.
+- [`src/context/ThemeContext.tsx`](../src/context/ThemeContext.tsx) — estado y persistencia de paleta + modo (sistema / claro / oscuro).
+- [`src/hooks/useAppTheme.ts`](../src/hooks/useAppTheme.ts) — hook de consumo en pantallas y componentes.
+- [`src/constants/__tests__/colors.test.ts`](../src/constants/__tests__/colors.test.ts) — pruebas automáticas de contraste WCAG y APCA.

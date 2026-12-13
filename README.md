@@ -8,7 +8,7 @@
 ![React Native](https://img.shields.io/badge/React%20Native-0.81-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)
-![Pruebas](https://img.shields.io/badge/pruebas-220-2EA44F)
+![Pruebas](https://img.shields.io/badge/pruebas-471-2EA44F)
 
 [Sitio web](https://www.eva-app.lat) · [Manual de colores](docs/EVA-manual-colores.md)
 
@@ -18,7 +18,7 @@
 
 ## Qué es
 
-EVA es una app Android para llevar las cuentas de los servicios que compartes (Netflix, Spotify y similares) y tus finanzas personales: **cuentas, tarjetas, préstamos, presupuestos y metas**, con captura de comprobantes y análisis con IA.
+EVA es una app Android para llevar las cuentas de los servicios que compartes (Netflix, Spotify y similares) y tus finanzas personales: **cuentas, tarjetas, préstamos, cuentas por cobrar, presupuestos y metas**, con captura de comprobantes, sugerencia inteligente de categorías y análisis con IA.
 
 Te dice quién te debe, cuánto y desde cuándo; reparte cada cuota con prorrateo exacto; y convierte una constancia de Yape o de tu banco en un movimiento listo para confirmar.
 
@@ -28,12 +28,13 @@ Te dice quién te debe, cuánto y desde cuándo; reparte cada cuota con prorrate
 
 | | |
 |---|---|
-| **Servicios compartidos** | Plazas, cuotas por ciclo, cobros, cortesías, bajas y devoluciones |
-| **Finanzas personales** | Cuentas, tarjetas de crédito, préstamos, presupuestos, metas y recurrentes |
+| **Servicios compartidos** | Plazas, cuotas por ciclo, cobros, cortesías, bajas, devoluciones y contacto directo por WhatsApp |
+| **Finanzas personales** | Cuentas (tarjetas personalizables y ordenables), tarjetas de crédito con alertas de pago, préstamos personales y bancarios, cuentas por cobrar (`Por cobrar`), presupuestos, metas y recurrentes |
+| **Categorías e IA** | 28 colores, 64 íconos, tipo ingreso/gasto, orden manual y sugerencia híbrida (nombre + historial + Gemini) |
 | **Captura inteligente** | Foto, PDF o correo reenviado → propuesta que tú confirmas |
-| **Análisis con IA** | Consejo del día y preguntas sobre tus propios números |
-| **Seguridad** | Bloqueo con PIN y huella, respaldos cifrados, modo sin conexión de consulta |
-| **Siempre al día** | Actualizaciones por internet, sin reinstalar |
+| **Reportes y análisis** | Resumen diario (7 días), reporte mensual con gráfico, exportaciones, consejo del día y chat de IA con guardado/renombrado |
+| **Personalización y seguridad** | Módulos configurables, 7 paletas claro/oscuro, perfil editable, bloqueo con PIN/huella, respaldos cifrados y modo consulta sin conexión |
+| **Siempre al día** | Actualizaciones por internet (EAS Update) sin reinstalar y pantalla *Acerca de* |
 
 ## Cómo está armado
 
@@ -44,7 +45,7 @@ Te dice quién te debe, cuánto y desde cuándo; reparte cada cuota con prorrate
 | **Cuentas y datos** | Supabase: inicio de sesión (correo y Google), base y archivos |
 | **Sitio web** | Vercel · `https://www.eva-app.lat` |
 
-La identidad visual es la **Paleta 1 · Pizarra** (azul de marca y acento ámbar), con modo claro y oscuro y tipografía Asap.
+La identidad principal es la **Paleta 1 · Pizarra** (azul de marca y acento ámbar), con **7 paletas en total** (Pizarra, Violeta, Bosque, Espresso, Amatista, Malva y Glaciar), todas con modo claro y oscuro verificados en OKLCH/WCAG y tipografía Asap.
 
 ## Empezar
 
@@ -74,9 +75,10 @@ src/
   api/               Cliente de la API, sesión, caché sin conexión, login
   components/        Componentes reutilizables (kit v1, hojas, diálogos)
   constants/         Paletas de color y entidades bancarias
-  context/           Sesión, tema y diálogos
+  context/           Sesión, tema, módulos visibles y diálogos
   hooks/             Utilidades de pantallas
   logic/             Lógica de pantallas sin interfaz
+  notifications/     Recordatorios locales y canal de notificaciones Android
   screens/           Pantallas por módulo
   security/          Bloqueo con PIN y huella
   updates/           Aviso de «hay una versión nueva»
