@@ -366,9 +366,43 @@ export function RecurringScreen() {
   );
 }
 
-const UNITS = [{ id: "day", label: "Días" }, { id: "week", label: "Semanas" }, { id: "month", label: "Meses" }, { id: "year", label: "Años" }] as const;
+const UNITS = [{ id: "day", label: "Diario" }, { id: "week", label: "Semanal" }, { id: "month", label: "Mensual" }, { id: "year", label: "Anual" }] as const;
+
+function estimateOccurrences(unit: "day" | "week" | "month" | "year", count: number, start: string, end: string): number | null {
+  if (!isIsoDate(start) || !isIsoDate(end) || end < start || !Number.isInteger(count) || count < 1) return null;
+  const parse = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(Date.UTC(y!, m! - 1, d!));
+  };
+  const anchor = parse(start);
+  const endDt = parse(end);
+  const anchorDay = anchor.getUTCDate();
+  let cur = anchor;
+  let total = 0;
+  while (cur <= endDt && total <= 500) {
+    total++;
+    const next = new Date(cur.getTime());
+    if (unit === "day") next.setUTCDate(next.getUTCDate() + count);
+    else if (unit === "week") next.setUTCDate(next.getUTCDate() + count * 7);
+    else if (unit === "month") {
+      const targetMonth = next.getUTCMonth() + count;
+      const y = next.getUTCFullYear() + Math.floor(targetMonth / 12);
+      const m = ((targetMonth % 12) + 12) % 12;
+      const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      next.setUTCFullYear(y, m, Math.min(anchorDay, lastDay));
+    } else {
+      const y = next.getUTCFullYear() + count;
+      const m = next.getUTCMonth();
+      const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      next.setUTCFullYear(y, m, Math.min(anchorDay, lastDay));
+    }
+    cur = next;
+  }
+  return total;
+}
 
 export function RecurringNewScreen() {
+  const router = useRouter();
   const done = useDone();
   const { colors } = useAppTheme();
   const [name, setName] = useState("");
@@ -388,6 +422,7 @@ export function RecurringNewScreen() {
   const countValid = Number.isInteger(parsedCount) && parsedCount >= 1 && parsedCount <= 365;
   const endBeforeStart = end !== "" && isIsoDate(end) && isIsoDate(start) && end < start;
   const datesValid = isIsoDate(start) && (end === "" || (isIsoDate(end) && !endBeforeStart));
+  const estimated = countValid && end !== "" && datesValid ? estimateOccurrences(unit, parsedCount, start, end) : null;
 
   const save = useSubmit(async () => api.createRecurring({
     name: name.trim(),
@@ -402,19 +437,32 @@ export function RecurringNewScreen() {
   }));
 
   return (
-    <Screen title="Nueva recurrencia" footer={<Button title="Crear" busy={save.busy} disabled={!name.trim() || !account || !amountValid || !countValid || !datesValid} onPress={async () => { if (await save.submit()) done("/recurring"); }} />}>
+    <Screen title="Nueva recurrencia" subtitle="Solo para movimientos que se repiten" footer={<Button title="Crear" busy={save.busy} disabled={!name.trim() || !account || !amountValid || !countValid || !datesValid} onPress={async () => { if (await save.submit()) done("/recurring"); }} />}>
       <Card>
         <Field label="Nombre" value={name} onChangeText={(v) => { setName(v); save.resetKey(); }} placeholder="Ej. Alquiler" autoCapitalize="sentences" />
         <Choice label="Tipo" value={kind} onChange={setKind} options={[{ id: "expense", label: "Gasto" }, { id: "income", label: "Ingreso" }]} />
+        {kind === "income" && (
+          <View style={{ gap: 6, padding: 10, borderRadius: 12, backgroundColor: `${colors.primary}10`, borderWidth: 1, borderColor: `${colors.primary}30` }}>
+            <Txt size={12.5}>¿Es un pago único que te deben (no se repite)? Regístralo mejor en <Txt bold size={12.5}>Por cobrar</Txt>.</Txt>
+            <Button title="Ir a Por cobrar" variant="secondary" size="compact" icon="wallet-outline" onPress={() => router.replace("/receivables/new" as never)} />
+          </View>
+        )}
         <AccountPicker label={kind === "income" ? "Entra a" : "Se paga con"} value={account} excludeTypes={kind === "income" ? ["credit"] : undefined} onChange={setAccount} />
         <MoneyField label="Importe esperado" value={amount} onChange={setAmount} />
-        <CategoryPicker value={cat} onChange={setCat} />
+        <CategoryPicker value={cat} kind={kind} onChange={setCat} />
         <Field label="Descripción (opcional)" value={desc} onChangeText={setDesc} autoCapitalize="sentences" />
       </Card>
       <Card>
-        <Choice label="Frecuencia" value={unit} onChange={setUnit} options={UNITS.map((u) => ({ id: u.id, label: u.label }))} />
+        <Choice label="Se repite" value={unit} onChange={setUnit} options={UNITS.map((u) => ({ id: u.id, label: u.label }))} />
         <Field label="Cada cuántos" value={count} onChangeText={setCount} keyboardType="number-pad" error={!countValid ? "Ingresa un número entre 1 y 365" : undefined} />
-        {countValid && <Txt size={12} muted>Se propondrá {formatFrequency(unit, parsedCount)}.</Txt>}
+        {countValid && (
+          <Notice tone={unit === "day" && parsedCount === 1 ? "warn" : "info"}>
+            Se propondrá <Txt bold size={13}>{formatFrequency(unit, parsedCount)}</Txt>
+            {estimated !== null
+              ? ` (${estimated > 500 ? "más de 500 veces" : `${estimated} ${estimated === 1 ? "vez" : "veces"}`}, del ${humanDate(start)} al ${humanDate(end)})`
+              : isIsoDate(start) ? ` a partir del ${humanDate(start)}` : ""}.
+          </Notice>
+        )}
         <DateField label="Primera fecha" value={start} onChange={setStart} />
         <DateField label="Termina el" value={end} optional onChange={setEnd} />
         {endBeforeStart && <Txt size={12} color={colors.expenseStrong}>La fecha final no puede ser anterior a la primera fecha.</Txt>}
@@ -437,20 +485,30 @@ export function RecurringDetailScreen() {
   const [editAmount, setEditAmount] = useState<string | null>(null);
   const [editCat, setEditCat] = useState<string | null | undefined>(undefined);
   const [editDesc, setEditDesc] = useState<string | null>(null);
+  const [editUnit, setEditUnit] = useState<"day" | "week" | "month" | "year" | null>(null);
+  const [editCount, setEditCount] = useState<string | null>(null);
+  const [editStart, setEditStart] = useState<string | null>(null);
   const [editEnd, setEditEnd] = useState<string | null>(null);
 
   const patch = useSubmit(async () => {
     const cur = t.data!;
     const normA = editAmount !== null ? normalizeMoneyInput(editAmount) : null;
+    const nextUnit = editUnit ?? cur.interval.unit;
+    const nextCount = editCount !== null ? Number.parseInt(editCount, 10) : cur.interval.count;
+    const intervalChanged = nextUnit !== cur.interval.unit || nextCount !== cur.interval.count;
+    const nextStart = editStart ?? cur.startDate;
     return api.patchRecurring(id, {
       ...(editName !== null && editName.trim() && editName.trim() !== cur.name ? { name: editName.trim() } : {}),
       ...(normA && cmpMoney(normA, "0.00") > 0 && normA !== cur.amount ? { amount: normA } : {}),
       ...(editCat !== undefined && editCat !== cur.categoryId ? { categoryId: editCat } : {}),
       ...(editDesc !== null && editDesc.trim() !== cur.description ? { description: editDesc.trim() } : {}),
+      ...(intervalChanged ? { interval: { unit: nextUnit, count: nextCount } } : {}),
+      ...(editStart !== null && nextStart !== cur.startDate ? { startDate: nextStart } : {}),
       ...(editEnd !== null && (editEnd || null) !== cur.endDate ? { endDate: editEnd || null } : {}),
     }, cur.version);
   });
   const act = useSubmit(async (_k: string, a: "pause" | "resume" | "archive") => api.setRecurringStatus(id, a));
+  const remove = useSubmit(async () => api.deleteRecurring(id));
   const reopen = useSubmit(async (_k: string, oid: string) => api.reopenOccurrence(oid));
 
   const onRefresh = async () => {
@@ -463,12 +521,23 @@ export function RecurringDetailScreen() {
   const d = t.data;
   const editNormA = editAmount !== null ? normalizeMoneyInput(editAmount) : null;
   const editAmountBad = editAmount !== null && (!editNormA || cmpMoney(editNormA, "0.00") <= 0);
-  const editEndBad = editEnd !== null && editEnd !== "" && (!isIsoDate(editEnd) || editEnd < d.startDate);
+  const effUnit = editUnit ?? d.interval.unit;
+  const effCountStr = editCount ?? String(d.interval.count);
+  const effCount = Number.parseInt(effCountStr, 10);
+  const editCountBad = !Number.isInteger(effCount) || effCount < 1 || effCount > 365;
+  const effStart = editStart ?? d.startDate;
+  const editStartBad = editStart !== null && !isIsoDate(editStart);
+  const effEnd = editEnd !== null ? editEnd : (d.endDate ?? "");
+  const editEndBad = effEnd !== "" && (!isIsoDate(effEnd) || (isIsoDate(effStart) && effEnd < effStart));
+  const scheduleDirty = (effUnit !== d.interval.unit)
+    || (!editCountBad && effCount !== d.interval.count)
+    || (editStart !== null && !editStartBad && editStart !== d.startDate)
+    || (editEnd !== null && !editEndBad && (editEnd || null) !== d.endDate);
   const dirty = (editName !== null && editName.trim().length > 0 && editName.trim() !== d.name)
     || (editAmount !== null && !editAmountBad && editNormA !== d.amount)
     || (editCat !== undefined && editCat !== d.categoryId)
     || (editDesc !== null && editDesc.trim() !== d.description)
-    || (editEnd !== null && !editEndBad && (editEnd || null) !== d.endDate);
+    || scheduleDirty;
 
   return (
     <Screen
@@ -485,6 +554,7 @@ export function RecurringDetailScreen() {
         <KV label="Frecuencia" value={formatFrequency(d.interval.unit, d.interval.count)} />
         {d.nextDue && <KV label="Próxima" value={humanDate(d.nextDue)} />}
         {d.endDate && <KV label="Termina el" value={humanDate(d.endDate)} />}
+        {d.description ? <KV label="Descripción" value={d.description} /> : null}
       </Card>
 
       {d.status !== "archived" && editing && (
@@ -493,20 +563,29 @@ export function RecurringDetailScreen() {
           <Field label="Nombre" value={editName ?? d.name} onChangeText={setEditName} autoCapitalize="sentences" maxLength={80} />
           <MoneyField label="Importe esperado" value={editAmount ?? d.amount} onChange={setEditAmount} />
           {editAmountBad && <Txt size={12} color={colors.expenseStrong}>El importe debe ser mayor a S/ 0.00.</Txt>}
-          <CategoryPicker value={editCat === undefined ? d.categoryId : editCat} onChange={setEditCat} />
+          <CategoryPicker value={editCat === undefined ? d.categoryId : editCat} kind={d.kind} onChange={setEditCat} />
           <Field label="Descripción" value={editDesc ?? d.description} onChangeText={setEditDesc} autoCapitalize="sentences" maxLength={200} />
-          <DateField label="Termina el" value={editEnd ?? d.endDate ?? ""} optional onChange={setEditEnd} />
-          {editEndBad && <Txt size={12} color={colors.expenseStrong}>La fecha final no puede ser anterior al inicio ({humanDate(d.startDate)}).</Txt>}
+          <Choice label="Se repite" value={effUnit} onChange={setEditUnit} options={UNITS.map((u) => ({ id: u.id, label: u.label }))} />
+          <Field label="Cada cuántos" value={effCountStr} onChangeText={setEditCount} keyboardType="number-pad" error={editCountBad ? "Ingresa un número entre 1 y 365" : undefined} />
+          {!editCountBad && <Txt size={12} muted>Se propondrá {formatFrequency(effUnit, effCount)}.</Txt>}
+          <DateField label="Primera fecha" value={effStart} onChange={setEditStart} />
+          {editStartBad && <Txt size={12} color={colors.expenseStrong}>Fecha inválida.</Txt>}
+          <DateField label="Termina el" value={effEnd} optional onChange={setEditEnd} />
+          {editEndBad && <Txt size={12} color={colors.expenseStrong}>La fecha final no puede ser anterior al inicio ({isIsoDate(effStart) ? humanDate(effStart) : effStart}).</Txt>}
+          {scheduleDirty && <Txt size={12} muted>Al cambiar frecuencia o fechas se regeneran solo las ocurrencias pendientes; lo ya confirmado no se toca.</Txt>}
           <Button
             title="Guardar cambios"
             busy={patch.busy}
-            disabled={!dirty || editAmountBad || editEndBad}
+            disabled={!dirty || editAmountBad || editCountBad || editStartBad || editEndBad}
             onPress={async () => {
               if (await patch.submit()) {
                 setEditName(null);
                 setEditAmount(null);
                 setEditCat(undefined);
                 setEditDesc(null);
+                setEditUnit(null);
+                setEditCount(null);
+                setEditStart(null);
                 setEditEnd(null);
                 setEditing(false);
                 void t.reload();
@@ -519,26 +598,41 @@ export function RecurringDetailScreen() {
 
       <View style={{ gap: 10 }}>
         {d.status === "active" && <Button title="Pausar" variant="secondary" busy={act.busy} onPress={async () => { if (await act.submit("pause")) void t.reload(); }} />}
-        {d.status === "paused" && <Button title="Reanudar" busy={act.busy} onPress={async () => { if (await act.submit("resume")) void t.reload(); }} />}
+        {(d.status === "paused" || d.status === "archived") && <Button title={d.status === "archived" ? "Restaurar plantilla" : "Reanudar"} busy={act.busy} onPress={async () => { if (await act.submit("resume")) void t.reload(); }} />}
         {d.status !== "archived" && (
           <Button
             title="Archivar plantilla"
-            variant="outlineDanger"
+            variant="secondary"
             busy={act.busy}
             onPress={async () => {
               const ok = await dialog.confirm({
                 title: `¿Archivar «${d.name}»?`,
-                message: "Dejará de proponer futuros movimientos. Los que ya confirmaste no se borran.",
+                message: "Dejará de proponer futuros movimientos y se limpiarán las ocurrencias pendientes. Los movimientos que ya confirmaste no se borran.",
                 confirmLabel: "Archivar",
                 cancelLabel: "Cancelar",
-                danger: true,
               });
               if (ok && await act.submit("archive")) router.back();
             }}
           />
         )}
+        <Button
+          title="Eliminar plantilla"
+          variant="outlineDanger"
+          icon="trash-outline"
+          busy={remove.busy}
+          onPress={async () => {
+            const ok = await dialog.confirm({
+              title: `¿Eliminar «${d.name}»?`,
+              message: "Se eliminará esta plantilla y sus ocurrencias pendientes u omitidas. Solo se permite si aún no tiene movimientos confirmados.",
+              confirmLabel: "Eliminar",
+              cancelLabel: "Cancelar",
+              danger: true,
+            });
+            if (ok && await remove.submit()) router.replace("/recurring" as never);
+          }}
+        />
       </View>
-      {act.error && <Notice tone="err">{act.error}</Notice>}
+      {(act.error || remove.error) && <Notice tone="err">{act.error ?? remove.error}</Notice>}
 
       <Heading>Ocurrencias</Heading>
       {(d.occurrences ?? []).length === 0 ? (
