@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
-import { AccountPicker, CategoryPicker, Choice, DateField, MoneyField, ReasonField } from "../../components/v1/forms";
+import { AccountPicker, CategoryPicker, Choice, ContactPicker, DateField, MoneyField, ReasonField } from "../../components/v1/forms";
 import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useModules } from "../../context/ModulesContext";
@@ -93,7 +93,6 @@ export function ReceivableNewScreen() {
   const { colors } = useAppTheme();
   const { modules } = useModules();
   const done = useDone();
-  const contacts = useAsync(() => (modules.people ? api.contacts() : Promise.resolve([])), [modules.people]);
   const [contactId, setContactId] = useState<string | null>(null);
   const [counterparty, setCounterparty] = useState("");
   const [concept, setConcept] = useState("");
@@ -122,8 +121,6 @@ export function ReceivableNewScreen() {
     }),
   );
 
-  const activeContacts = (contacts.data ?? []).filter((c) => c.status === "active");
-
   return (
     <Screen
       title="Por cobrar"
@@ -144,18 +141,17 @@ export function ReceivableNewScreen() {
       <Card>
         <Field label="Concepto" value={concept} onChangeText={(v) => { setConcept(v); save.resetKey(); }} placeholder="Ej. Trabajo del martes" autoCapitalize="sentences" maxLength={140} />
         <MoneyField label="Monto" value={amount} onChange={(v) => { setAmount(v); save.resetKey(); }} />
-        {modules.people && activeContacts.length > 0 && (
-          <Choice
-            select
-            label="Contacto"
+        {modules.people && (
+          <ContactPicker
+            label="Contacto (opcional)"
             value={contactId}
-            onChange={(v) => {
-              const next = v === contactId ? null : v;
+            optional
+            clearLabel="Ninguno (escribir nombre)"
+            onChange={(next) => {
               setContactId(next);
               if (next) setCounterparty("");
               save.resetKey();
             }}
-            options={activeContacts.map((c) => ({ id: c.id, label: c.name }))}
           />
         )}
         {!contactId && (

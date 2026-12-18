@@ -135,7 +135,27 @@ export default function JoinSeatScreen() {
     <Screen title="Incorporar participante" subtitle={service.data ? `${service.data.name} · ${service.data.occupiedSeats}/${service.data.capacity} plazas` : undefined}
       footer={<Button title="Confirmar ingreso" onPress={confirm} busy={join.busy} disabled={blocked} />}>
       <View>
-        <SelectField label="Persona" value={contactId} options={people} onChange={(v) => { setContactId(v); join.resetKey(); }} placeholder={contacts.loading && !contacts.data ? "Cargando…" : "Elegir persona"} />
+        <SelectField
+          label="Persona"
+          value={contactId}
+          options={people}
+          onChange={(v) => { setContactId(v); join.resetKey(); }}
+          placeholder={contacts.loading && !contacts.data ? "Cargando…" : "Elegir persona"}
+          quickAdd={{
+            label: "Agregar persona",
+            placeholder: "Ej. María",
+            submitLabel: "Agregar",
+            onCreate: async (name) => {
+              try {
+                const c = await api.createContact({ name });
+                await contacts.reload();
+                return c.id;
+              } catch (e) {
+                throw new Error(errorMessage(e));
+              }
+            },
+          }}
+        />
         {adding ? (
           <View style={{ marginBottom: 4, gap: 6 }}>
             <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>

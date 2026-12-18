@@ -72,6 +72,42 @@ export function OptionalAccountPicker({ label = "Cuenta", value, onChange, inlin
   );
 }
 
+/** Selector de contactos activos con opción integrada para crear una persona nueva sin salir del formulario. */
+export function ContactPicker({ label = "Persona", value, onChange, optional, clearLabel, placeholder = "Elegir persona…", inline }: {
+  label?: string; value: string | null; onChange: (id: string | null) => void; optional?: boolean; clearLabel?: string; placeholder?: string; inline?: boolean;
+}) {
+  const contacts = useAsync(() => api.contacts(), []);
+  const people = (contacts.data ?? []).filter((c) => c.status === "active");
+  if (contacts.loading && !contacts.data) return <Loading />;
+  if (contacts.error) return <Notice tone="err">{contacts.error}</Notice>;
+  return (
+    <SelectField
+      label={label}
+      value={value}
+      onChange={(v) => onChange(v)}
+      placeholder={placeholder}
+      clearLabel={optional ? (clearLabel ?? "Ninguna") : undefined}
+      onClear={optional ? () => onChange(null) : undefined}
+      inline={inline}
+      options={people.map((c) => ({ id: c.id, label: c.name }))}
+      quickAdd={{
+        label: "Agregar persona",
+        placeholder: "Ej. María",
+        submitLabel: "Agregar",
+        onCreate: async (name) => {
+          try {
+            const created = await api.createContact({ name });
+            await contacts.reload();
+            return created.id;
+          } catch (e) {
+            throw new Error(errorMessage(e));
+          }
+        },
+      }}
+    />
+  );
+}
+
 /** Inicios de ciclo futuros del servicio: la API solo admite cambios que empiezan en uno de ellos. */
 export function FutureCyclePicker({ subscriptionId, label = "Rige desde el inicio del ciclo", value, onChange }: { subscriptionId: string; label?: string; value: string | null; onChange: (date: string) => void }) {
   const cycles = useAsync(() => api.cycles(subscriptionId), [subscriptionId]);
