@@ -109,6 +109,7 @@ export function LoansScreen() {
             <View style={{ flex: 1 }}>
               <Txt bold>{l.contactName}</Txt>
               <Txt size={12} muted>{dirLabel} · desde {humanDate(l.openedOn)} · capital {formatSoles(l.principal)}</Txt>
+              {l.note ? <Txt size={12} muted numberOfLines={1}>{l.note}</Txt> : null}
             </View>
             <View style={{ alignItems: "flex-end", gap: 4 }}>
               <Chip
@@ -139,6 +140,7 @@ export function LoanScreen() {
         <KV label="Pendiente" value={formatSoles(l.pending)} strong />
         <KV label="Abierto el" value={humanDate(l.openedOn)} />
         {l.conversion && <KV label="Origen" value={`${l.conversion.trigger === "exit" ? "Baja" : l.conversion.trigger === "individual_switch" ? "Cambio a individual" : l.conversion.trigger === "courtesy_choice" ? "Cortesía" : "Manual"}: ${l.conversion.reason}`} />}
+        {l.note && l.note !== l.conversion?.reason ? <KV label="Nota" value={l.note} /> : null}
         <View style={{ marginTop: 6 }}><Chip status={l.status === "open" ? "partial" : "paid"} label={l.status === "open" ? "Abierto" : "Cerrado"} /></View>
       </Card>
       {l.status === "open" && <Button title="Registrar cobro del préstamo" icon="cash-outline" onPress={() => router.push({ pathname: "/receipt/new", params: { contactId: l.contactId } })} />}

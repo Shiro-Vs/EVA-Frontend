@@ -221,6 +221,11 @@ export default function LoansHubScreen() {
                     <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Asap" }}>
                       {dirLabel} · desde {humanDate(l.openedOn)} · capital {formatSoles(l.principal)}
                     </Text>
+                    {l.note ? (
+                      <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapItalic" }}>
+                        {l.note}
+                      </Text>
+                    ) : null}
                   </View>
                   <View style={{ alignItems: "flex-end", gap: 3 }}>
                     <Chip

@@ -3,10 +3,11 @@ import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { LedgerCharge } from "../../api/types";
-import { AccountPicker, Choice, DateField, FlowResult, MoneyField, OptionalAccountPicker, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
+import { AccountPicker, Choice, ContactPicker, DateField, FlowResult, MoneyField, OptionalAccountPicker, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
 import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
 import { LoanScreen } from "../e2/contact";
 import { useDialog } from "../../context/DialogContext";
+import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate } from "../../utils/dates";
@@ -18,7 +19,6 @@ const CONCEPT = { principal: "Capital", interest: "Interés", late_fee: "Mora" }
 export function LoanNewScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ contactId?: string }>();
-  const contacts = useAsync(() => api.contacts(), []);
   const [direction, setDirection] = useState<"lent" | "borrowed">("lent");
   const [contactId, setContactId] = useState<string | null>(params.contactId ?? null);
   const [party, setParty] = useState("");
@@ -48,12 +48,17 @@ export function LoanNewScreen() {
   const ready = !!normalizeMoneyInput(principal) && (direction === "lent" ? !!contactId : !!contactId || !!party.trim())
     && (mode !== "fixed" || !!normalizeMoneyInput(fixed)) && (mode !== "percent" || /^\d+(\.\d{1,2})?$/.test(rate.trim()))
     && (kind !== "installments" || (Number.parseInt(n, 10) >= 1 && isIsoDate(first))) && (kind !== "final_date" || isIsoDate(finalDate)) && (openedOn === "" || isIsoDate(openedOn));
-  const people = (contacts.data ?? []).filter((c) => c.status === "active");
   return (
     <Screen title="Nuevo préstamo" footer={<PreviewFooter flow={flow} disabled={!ready} previewLabel="Ver cronograma" confirmLabel="Registrar préstamo" onConfirm={async () => { const r = await flow.confirm(); if (r) router.replace(`/loan/${(r as { id: string }).id}` as never); }} />}>
       <Card>
         <Choice label="Tipo" value={direction} onChange={touch(setDirection)} options={[{ id: "lent", label: "Presté dinero" }, { id: "borrowed", label: "Me prestaron" }]} />
-        <Choice select label={direction === "lent" ? "A quién" : "Quién me prestó"} value={contactId} onChange={(v) => touch(setContactId)(v === contactId ? null : v)} options={people.map((c) => ({ id: c.id, label: c.name }))} />
+        <ContactPicker
+          label={direction === "lent" ? "A quién" : "Quién me prestó"}
+          value={contactId}
+          optional={direction === "borrowed"}
+          clearLabel="Ninguno (escribir entidad)"
+          onChange={touch(setContactId)}
+        />
         {direction === "borrowed" && !contactId && <Field label="O el nombre de la entidad o persona" value={party} onChangeText={touch(setParty)} placeholder="Banco X" autoCapitalize="words" />}
         <MoneyField label="Capital" value={principal} onChange={touch(setPrincipal)} />
         <DateField label="Fecha del préstamo" value={openedOn} optional onChange={touch(setOpenedOn)} />
@@ -76,7 +81,7 @@ export function LoanNewScreen() {
       <Card>
         <Choice label="Dentro de cada cuota se paga primero" value={order} onChange={touch(setOrder)} options={[{ id: "capital_first", label: "El capital" }, { id: "interest_first", label: "El interés" }]} />
         <Choice label="Si se paga por adelantado" value={early} onChange={touch(setEarly)} options={[{ id: "keep", label: "Mantener el interés acordado" }, { id: "accrued", label: "Solo el interés hasta hoy" }]} />
-        <Field label="Nota (opcional)" value={note} onChangeText={setNote} autoCapitalize="sentences" />
+        <Field label="Motivo o nota (opcional)" value={note} onChangeText={setNote} placeholder="Ej. Para pasajes, cena, etc." autoCapitalize="sentences" />
       </Card>
       <FlowResult flow={flow} />
     </Screen>
@@ -97,6 +102,7 @@ type Action = "pay" | "payoff" | "fees" | "capitalize" | "cancel";
 export function LedgerLoanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const dialog = useDialog();
+  const { colors } = useAppTheme();
   const loanQ = useAsync(() => api.loan(id) as unknown as Promise<Record<string, any>>, [id]);
   useFocusReload(loanQ.reload);
   const [action, setAction] = useState<Action>("pay");
@@ -142,6 +148,12 @@ export function LedgerLoanScreen() {
         <KV label="Costo financiero pagado" value={formatSoles(l.totals.financialCost)} />
         {l.credit !== "0.00" && <KV label="Saldo a favor" value={formatSoles(l.credit)} />}
         {l.nextDue && <KV label="Próximo vencimiento" value={`${humanDate(l.nextDue.dueDate)} · ${formatSoles(l.nextDue.amount)}`} />}
+        {l.note ? (
+          <View style={{ marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border, gap: 2 }}>
+            <Txt size={11} muted style={{ textTransform: "uppercase", letterSpacing: 0.8, fontFamily: "AsapSemiBold" }}>Motivo / nota</Txt>
+            <Txt size={13.5}>{l.note}</Txt>
+          </View>
+        ) : null}
         <View style={{ marginTop: 6 }}><Chip status={l.status === "open" ? "partial" : l.status === "closed" ? "paid" : "converted"} label={l.status === "open" ? "Abierto" : l.status === "closed" ? "Cerrado" : "Anulado"} /></View>
       </Card>
 

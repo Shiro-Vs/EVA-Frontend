@@ -166,6 +166,7 @@ export interface LoanComponent {
 export interface Loan {
   id: string; contactId: string; contactName: string; principal: Money; openedOn: IsoDate; origin: string; status: "open" | "closed" | "cancelled"; pending: Money;
   engine?: "ledger" | "components"; direction?: "lent" | "borrowed";
+  note?: string | null;
   conversion: { trigger: string; reason: string } | null; createdAt: string; components: LoanComponent[];
 }
 export interface ReceivablePayment {
