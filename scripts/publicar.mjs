@@ -2,7 +2,7 @@
 // Uso:  npm run publicar -- "Qué cambió"            (canal «preview»: tú y tus amigos)
 //       npm run publicar:produccion -- "Qué cambió"  (canal «production»)
 // Siempre usa las direcciones de PRODUCCIÓN de eas.json, aunque tu .env apunte a tu PC: una actualización con la IP de tu casa dejaría la app sin conexión.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const [channel, ...rest] = process.argv.slice(2);
@@ -38,16 +38,28 @@ const publishEnv = {
 };
 
 console.log(`Publicando en el canal «${channel}»${gitCommit ? ` (${gitCommit})` : ""}: ${message}`);
-const args = ["--yes", "eas-cli", "update", "--channel", channel, "--message", message];
+
 const isWin = process.platform === "win32";
-const r = isWin
-  ? spawnSync(`npx ${args.map((a) => `"${a.replace(/["\r\n]/g, "'")}"`).join(" ")}`, {
-      stdio: "inherit",
-      shell: true,
-      env: publishEnv,
-    })
-  : spawnSync("npx", args, {
-      stdio: "inherit",
-      env: publishEnv,
-    });
-process.exit(r.status ?? 1);
+function npx(args) {
+  const r = isWin
+    ? spawnSync(`npx ${args.map((a) => `"${a.replace(/["\r\n]/g, "'")}"`).join(" ")}`, { stdio: "inherit", shell: true, env: publishEnv })
+    : spawnSync("npx", args, { stdio: "inherit", env: publishEnv });
+  if (r.status !== 0) process.exit(r.status ?? 1);
+}
+
+// 1) Compilar SIEMPRE sin caché: Metro guarda las variables EXPO_PUBLIC_* ya incrustadas y podría reutilizar las de otra compilación.
+rmSync("dist", { recursive: true, force: true });
+npx(["expo", "export", "--clear", "--output-dir", "dist", "--dump-sourcemap", "--dump-assetmap", "--platform", "android", "--platform", "ios"]);
+
+// 2) No publicar si algún paquete no lleva la dirección del servidor.
+for (const platform of ["android", "ios"]) {
+  const dir = `dist/_expo/static/js/${platform}`;
+  const bundles = readdirSync(dir).filter((f) => /\.(hbc|js)$/.test(f));
+  if (!bundles.length || !bundles.every((f) => readFileSync(`${dir}/${f}`).includes(env.EXPO_PUBLIC_API_URL))) {
+    console.error(`El paquete de ${platform} no contiene ${env.EXPO_PUBLIC_API_URL}: no se publica.`);
+    process.exit(1);
+  }
+}
+
+// 3) Publicar exactamente lo que se comprobó.
+npx(["--yes", "eas-cli", "update", "--channel", channel, "--message", message, "--skip-bundler", "--input-dir", "dist"]);
