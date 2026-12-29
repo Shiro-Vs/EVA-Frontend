@@ -96,8 +96,8 @@ export interface RequestOptions {
   timeoutMs?: number;
 }
 
-/** Tiempos máximos de espera. El servidor puede tardar ~15 s en despertar y la IA reintenta varias veces. */
-export const TIMEOUT = { read: 30_000, write: 60_000, long: 180_000 };
+/** Tiempos máximos de espera. Al servidor se le han medido 33 s para despertar (dic 2026) y la IA reintenta varias veces. */
+export const TIMEOUT = { read: 60_000, write: 60_000, long: 180_000 };
 
 /** POST que solo calculan o consultan (vistas previas, sugerencias, IA): no cambian los datos del usuario. */
 const READ_ONLY_POST = /\/(preview|suggest)$|^\/analysis/;
