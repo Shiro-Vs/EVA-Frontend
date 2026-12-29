@@ -27,7 +27,7 @@ export function MultiSelectField({ label, options, value, onChange, emptyText = 
 
   return (
     <View style={{ marginBottom: 4 }}>
-      {label ? <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 6, marginLeft: 4 }}>{label}</Text> : null}
+      {label ? <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold", marginBottom: 6 }}>{label}</Text> : null}
       <TouchableOpacity onPress={() => setOpen(true)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`${label ?? "Elegir"}: ${summary}`}
         style={{ minHeight: 44, borderRadius: 16, borderWidth: 1, borderColor: value.length ? colors.primary : colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Text numberOfLines={1} style={{ flex: 1, color: value.length ? colors.text : colors.textSecondary, fontSize: 15, fontFamily: value.length ? "AsapBold" : "Asap" }}>{summary}</Text>

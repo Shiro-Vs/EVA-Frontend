@@ -203,8 +203,8 @@ export default function JoinSeatScreen() {
 
       {previewError && <Notice tone="err">{previewError}</Notice>}
       {preview && calc && (
-        <View style={{ backgroundColor: colors.primarySurface, borderRadius: 24, padding: 16, gap: 8 }}>
-          <Text style={{ color: colors.onPrimaryMuted, fontSize: 11, fontFamily: "AsapMedium", letterSpacing: 1.2, textTransform: "uppercase" }}>Se le cobrará al ingresar</Text>
+        <View style={{ backgroundColor: colors.primarySurface, borderRadius: 18, padding: 16, gap: 8 }}>
+          <Text style={{ color: colors.onPrimaryMuted, fontSize: 12.5, fontFamily: "AsapMedium" }}>Se le cobrará al ingresar</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onPrimary, fontSize: 30, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>{formatSoles(calc.net)}</Text>
           <Text style={{ color: colors.onPrimaryMuted, fontSize: 13, fontFamily: "Asap" }}>{MODE_TEXT[calc.mode]}</Text>
           <Text style={{ color: colors.onPrimary, fontSize: 13, fontFamily: "AsapMedium" }}>Desde el {humanDate(preview.next.cycleStart)}: {formatSoles(preview.next.amount)} por ciclo · plazas {preview.occupancy.occupied}/{preview.occupancy.capacity}</Text>

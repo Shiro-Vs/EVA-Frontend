@@ -1,8 +1,8 @@
 // Medidas del sistema de diseño de EVA (escala de 4 px). Los componentes compartidos las usan; las pantallas nuevas deberían hacer lo mismo.
 // Objetivo: mismo tamaño para lo que cumple la misma función (botón, campo, ficha, tarjeta) en toda la app.
 
-/** Radios: controles 16, tarjetas 24, tarjeta destacada 32, fichas/íconos 12–14, píldora 999. */
-export const radius = { xs: 6, sm: 12, tile: 14, md: 16, lg: 24, hero: 32, pill: 999 } as const;
+/** Radios: controles 14, tarjetas 18, tarjeta destacada 22, fichas/íconos 12, píldora 999. */
+export const radius = { xs: 6, sm: 10, tile: 12, md: 14, lg: 18, hero: 22, pill: 999 } as const;
 
 /** Espacios: separación entre elementos (gap) y relleno de tarjetas/pantallas. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;

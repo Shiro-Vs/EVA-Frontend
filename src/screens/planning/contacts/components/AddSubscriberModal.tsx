@@ -47,7 +47,7 @@ export function AddSubscriberModal({ visible, onClose, contact }: AddSubscriberM
       >
         <View style={{ marginBottom: 8 }}>
           <Text
-            style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 12, marginLeft: 4, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
+            style={{ fontSize: 13, marginBottom: 12, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
           >
             Elegir servicio
           </Text>

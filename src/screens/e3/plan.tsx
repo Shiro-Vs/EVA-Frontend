@@ -284,7 +284,7 @@ export function BudgetDetailScreen() {
 
       <Heading>Qué consume este período</Heading>
       {(d.items ?? []).length === 0 ? <Card><Txt muted>Sin gastos en este período.</Txt></Card> : d.items!.map((i) => (
-        <Card key={i.operationId} outlined><View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Txt size={13} style={{ flex: 1 }}>{humanDate(i.date)} · {i.description || "Gasto"}{i.sharedService ? " (servicio compartido)" : ""}</Txt><Money value={i.amount} size={14} /></View></Card>
+        <Card key={i.operationId} row><View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Txt size={13} style={{ flex: 1 }}>{humanDate(i.date)} · {i.description || "Gasto"}{i.sharedService ? " (servicio compartido)" : ""}</Txt><Money value={i.amount} size={14} /></View></Card>
       ))}
       {(d.shared ?? []).map((s) => (
         <Card key={s.operationId}>
@@ -299,7 +299,7 @@ export function BudgetDetailScreen() {
       ))}
 
       <Heading>Períodos anteriores</Heading>
-      {(hist.data ?? []).map((h) => <Card key={h.period.start} outlined><StatusLine s={h} /></Card>)}
+      {(hist.data ?? []).map((h) => <Card key={h.period.start} row><StatusLine s={h} /></Card>)}
 
       <Button title={d.status === "active" ? "Archivar presupuesto" : "Restaurar presupuesto"} variant="secondary" busy={archive.busy} onPress={async () => {
         if (d.status === "active") {
@@ -337,7 +337,7 @@ export function GoalsScreen() {
     <Screen title="Metas" subtitle="Reservar aparta saldo sin mover tu dinero" refreshing={refreshing} onRefresh={onRefresh} footer={<Button title="Nueva meta" icon="add" onPress={() => router.push("/goals/new" as never)} />}>
       <Heading>Por cuenta</Heading>
       {(ov.data?.accounts ?? []).map((a) => (
-        <Card key={a.accountId} outlined>
+        <Card key={a.accountId} row>
           <Txt bold>{a.name}</Txt>
           <KV label="Total" value={formatSoles(a.total)} /><KV label="Reservado" value={formatSoles(a.reserved)} /><KV label="Libre" value={formatSoles(a.free)} strong />
           {a.overReserved && <Notice tone="warn">Lo reservado supera el saldo de esta cuenta.</Notice>}
@@ -579,7 +579,7 @@ export function GoalDetailScreen() {
         const kindLabel = c.kind === "reserve" ? "Reserva" : c.kind === "release" ? "Liberación" : c.kind === "transfer" ? "Transferencia" : "Gasto";
         const dateStr = c.at ? humanDate(c.at.slice(0, 10)) : "";
         return (
-          <Card key={c.id} outlined>
+          <Card key={c.id} row>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Txt bold size={13}>{c.accountName} · {kindLabel}</Txt>

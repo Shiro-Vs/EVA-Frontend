@@ -35,7 +35,7 @@ export function ContactConvertScreen() {
         confirmDisabled={reason.trim().length === 0} onConfirm={async () => { const r = await flow.confirm(); if (r) router.replace(`/loan/${(r as { id: string }).id}` as never); }} />}>
       <Heading>Qué deuda pasa al préstamo</Heading>
       {charges.length === 0 ? <Card><Txt muted>No hay deuda pendiente de servicios para convertir.</Txt></Card> : charges.map((c) => (
-        <Card key={c.obligationId} outlined>
+        <Card key={c.obligationId} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Switch value={!!picked[c.obligationId]} onValueChange={(v) => { setPicked((p) => ({ ...p, [c.obligationId]: v })); flow.invalidate(); }} accessibilityLabel={`Incluir ${c.subscriptionName} ${c.seatLabel}`} />
             <View style={{ flex: 1 }}>
@@ -146,7 +146,7 @@ export function LoanScreen() {
       {l.status === "open" && <Button title="Registrar cobro del préstamo" icon="cash-outline" onPress={() => router.push({ pathname: "/receipt/new", params: { contactId: l.contactId } })} />}
       <Heading>Detalle de la deuda</Heading>
       {l.components.map((c) => (
-        <Card key={c.obligationId} outlined>
+        <Card key={c.obligationId} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Txt bold size={14}>{c.concept}</Txt>

@@ -73,7 +73,7 @@ export default function EVAModal({
             width: "88%",
             maxWidth: 420,
             maxHeight: "85%",
-            borderRadius: 24,
+            borderRadius: 18,
             padding: 20,
             backgroundColor: colors.elevated,
             borderColor: colors.border,

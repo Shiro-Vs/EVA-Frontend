@@ -60,9 +60,7 @@ export default function QuickAddSheet() {
                   style={{
                     flex: 1,
                     backgroundColor: colors.card,
-                    borderRadius: 20,
-                    borderWidth: 1,
-                    borderColor: colors.border,
+                    borderRadius: 16,
                     paddingVertical: 14,
                     paddingHorizontal: 8,
                     alignItems: "center",
@@ -93,9 +91,7 @@ export default function QuickAddSheet() {
                 style={{
                   flex: 1,
                   backgroundColor: colors.card,
-                  borderRadius: 20,
-                  borderWidth: 1,
-                  borderColor: colors.border,
+                  borderRadius: 16,
                   padding: 13,
                   gap: 6,
                 }}
@@ -132,9 +128,7 @@ export default function QuickAddSheet() {
                         alignItems: "center",
                         gap: 10,
                         backgroundColor: colors.card,
-                        borderRadius: 18,
-                        borderWidth: 1,
-                        borderColor: colors.border,
+                        borderRadius: 14,
                         paddingVertical: 11,
                         paddingHorizontal: 12,
                       }}
@@ -161,7 +155,7 @@ export default function QuickAddSheet() {
 function Label({ children }: { children: string }) {
   const { colors } = useAppTheme();
   return (
-    <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapBold", textTransform: "uppercase", letterSpacing: 1, marginLeft: 4 }}>
+    <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapBold" }}>
       {children}
     </Text>
   );

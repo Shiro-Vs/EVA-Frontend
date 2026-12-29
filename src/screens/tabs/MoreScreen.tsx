@@ -6,9 +6,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import BottomSheet from "../../components/common/BottomSheet";
-import GeminiMark from "../../components/common/GeminiMark";
 import { Badge, Card, Empty, Screen, Txt } from "../../components/v1/ui";
-import { PALETTE_INFO, Palettes, type SectionKey } from "../../constants/Colors";
+import { PALETTE_INFO, Palettes } from "../../constants/Colors";
 import { useAuth } from "../../context/AuthContext";
 import { useDialog } from "../../context/DialogContext";
 import { MODULE_PRESETS, useModules } from "../../context/ModulesContext";
@@ -30,7 +29,6 @@ interface Item {
   title: string;
   text: string;
   keywords: string;
-  section?: SectionKey;
   badge?: { text: string; tone?: BadgeTone } | null;
   right?: React.ReactNode;
   onPress: () => void;
@@ -51,7 +49,7 @@ function norm(s: string): string {
 function SectionLabel({ children }: { children: string }) {
   const { colors } = useAppTheme();
   return (
-    <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapBold", letterSpacing: 1, textTransform: "uppercase", marginTop: 4, marginLeft: 4 }}>
+    <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold", marginTop: 8 }}>
       {children}
     </Text>
   );
@@ -114,59 +112,7 @@ function SettingRow({
   );
 }
 
-/** Tarjeta compacta de acceso rápido (grilla 2×2 de herramientas). */
-function ToolTile({
-  title,
-  text,
-  icon,
-  customIcon,
-  ink,
-  badge,
-  onPress,
-}: {
-  title: string;
-  text: string;
-  icon?: IconName;
-  customIcon?: React.ReactNode;
-  ink: string;
-  badge?: { text: string; tone?: BadgeTone } | null;
-  onPress: () => void;
-}) {
-  const { colors } = useAppTheme();
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.78}
-      accessibilityRole="button"
-      style={{
-        flex: 1,
-        backgroundColor: colors.card,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: `${colors.text}0A`,
-        padding: 14,
-        gap: 10,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <View style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
-          {customIcon ?? (icon ? <Ionicons name={icon} size={23} color={ink} /> : null)}
-        </View>
-        {badge ? <Badge text={badge.text} tone={badge.tone} /> : <Ionicons name="chevron-forward" size={16} color={colors.muted} />}
-      </View>
-      <View style={{ gap: 2 }}>
-        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontFamily: "AsapBold" }}>
-          {title}
-        </Text>
-        <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Asap", lineHeight: 16 }}>
-          {text}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
-}
-
-/** Pestaña Más: perfil, herramientas frecuentes en 2×2 y configuración agrupada en tarjetas con estado en vivo. */
+/** Pestaña Más: perfil, herramientas y configuración agrupada en tarjetas con estado en vivo. */
 export default function MoreScreen() {
   const router = useRouter();
   const { colors, isDark } = useAppTheme();
@@ -248,7 +194,6 @@ export default function MoreScreen() {
           title: "Módulos de EVA",
           text: "Elige qué apartados quieres activar",
           keywords: "modulos apartados servicios personas prestamos plan personalizar ocultar",
-          section: "more",
           badge: { text: presetLabel, tone: "info" },
           onPress: () => go("/settings/modules"),
         },
@@ -258,7 +203,6 @@ export default function MoreScreen() {
           title: "Panel y tarjetas",
           text: "Elige y ordena lo que ves en Inicio",
           keywords: "inicio dashboard tarjetas orden panel",
-          section: "more",
           onPress: () => go("/settings/dashboard"),
         },
       ],
@@ -272,7 +216,6 @@ export default function MoreScreen() {
           title: "Avisos y recordatorios",
           text: "Qué avisar, a qué hora y silencio",
           keywords: "notificaciones avisos recordatorios alarmas",
-          section: "more",
           badge: notifBadge,
           onPress: () => go("/settings/notifications"),
         },
@@ -282,7 +225,6 @@ export default function MoreScreen() {
           title: "Reglas por remitente",
           text: "Para correos recibidos en Captura",
           keywords: "captura reglas remitente correo automatico",
-          section: "people",
           onPress: () => go("/capture/rules"),
         },
         {
@@ -291,7 +233,6 @@ export default function MoreScreen() {
           title: "Bloqueo y captura",
           text: "Tiempo de bloqueo, propuestas y duplicados",
           keywords: "general bloqueo automatico captura duplicados lote",
-          section: "more",
           onPress: () => go("/settings/general"),
         },
         ...(modules.people ? [{
@@ -300,7 +241,6 @@ export default function MoreScreen() {
           title: "Devoluciones",
           text: "Dinero que debes devolver",
           keywords: "reembolsos devoluciones cobros",
-          section: "money" as SectionKey,
           onPress: () => go("/refunds"),
         }] : []),
       ],
@@ -314,7 +254,6 @@ export default function MoreScreen() {
           title: "PIN y huella",
           text: "Proteger EVA en este teléfono",
           keywords: "seguridad pin huella biometria bloqueo",
-          section: "more",
           badge: lockBadge,
           onPress: () => go("/settings/lock"),
         },
@@ -324,7 +263,6 @@ export default function MoreScreen() {
           title: "Respaldos",
           text: "Copias de seguridad y restaurar",
           keywords: "backup respaldo copia restaurar nube",
-          section: "more",
           onPress: () => go("/settings/backups"),
         },
         {
@@ -333,7 +271,6 @@ export default function MoreScreen() {
           title: "Cambiar contraseña",
           text: "Elige una contraseña nueva",
           keywords: "clave password contraseña cuenta acceso",
-          section: "more",
           onPress: () => go("/settings/password"),
         },
         {
@@ -342,7 +279,6 @@ export default function MoreScreen() {
           title: "Ajustes de cobro",
           text: "Días gratis y límite en bajas",
           keywords: "servicios suscripciones cobros dias gratis bajas",
-          section: "more",
           onPress: () => go("/settings/billing"),
         },
         {
@@ -351,7 +287,6 @@ export default function MoreScreen() {
           title: "Cuenta y privacidad",
           text: "Eliminar mi cuenta y mis datos",
           keywords: "privacidad eliminar borrar cuenta datos",
-          section: "more",
           onPress: () => go("/settings/account"),
         },
       ],
@@ -384,12 +319,12 @@ export default function MoreScreen() {
   const allSearchable = useMemo<Item[]>(() => {
     const tools: Item[] = [
       { id: "profile", icon: "person-outline", title: "Editar perfil", text: "Nombre, correo y foto", keywords: "perfil avatar foto nombre correo", onPress: () => go("/settings/profile") },
-      { id: "ai", icon: "sparkles-outline", title: "Análisis con IA", text: "Pregunta sobre tus gastos", keywords: "ia inteligencia gemini preguntar gastos", section: "plan", onPress: () => go("/analysis") },
-      { id: "chats", icon: "chatbubbles-outline", title: "Conversaciones guardadas", text: "Tus conversaciones con la IA", keywords: "ia chats historial conversaciones", section: "plan", onPress: () => go("/analysis/chats") },
-      { id: "capture", icon: "scan-outline", title: "Bandeja de captura", text: "Comprobantes y correos por revisar", keywords: "captura yape plin comprobantes correo foto pdf", section: "people", badge: pendingCount > 0 ? { text: `${pendingCount} pend.`, tone: "danger" } : null, onPress: () => go("/capture") },
-      { id: "reports", icon: "bar-chart-outline", title: "Resumen mensual", text: "Flujo, resultado y PDF", keywords: "reporte informe mensual flujo pdf", section: "money", onPress: () => go("/reports") },
-      { id: "export", icon: "download-outline", title: "Exportar", text: "CSV, Excel y PDF", keywords: "exportar descargar csv excel pdf datos", section: "money", onPress: () => go("/export") },
-      { id: "categories", icon: "pricetags-outline", title: "Categorías", text: "Categorías, subcategorías y auto-clasificación", keywords: "categorias subcategorias etiquetas organizar gastos ingresos automatico ia", section: "plan", onPress: () => go("/categories") },
+      { id: "ai", icon: "chatbubble-ellipses-outline", title: "Análisis con IA", text: "Pregunta sobre tus gastos", keywords: "ia inteligencia gemini preguntar gastos", onPress: () => go("/analysis") },
+      { id: "chats", icon: "chatbubbles-outline", title: "Conversaciones guardadas", text: "Tus conversaciones con la IA", keywords: "ia chats historial conversaciones", onPress: () => go("/analysis/chats") },
+      { id: "capture", icon: "scan-outline", title: "Bandeja de captura", text: "Comprobantes y correos por revisar", keywords: "captura yape plin comprobantes correo foto pdf", badge: pendingCount > 0 ? { text: `${pendingCount} pend.`, tone: "danger" } : null, onPress: () => go("/capture") },
+      { id: "reports", icon: "bar-chart-outline", title: "Resumen mensual", text: "Flujo, resultado y PDF", keywords: "reporte informe mensual flujo pdf", onPress: () => go("/reports") },
+      { id: "export", icon: "download-outline", title: "Exportar", text: "CSV, Excel y PDF", keywords: "exportar descargar csv excel pdf datos", onPress: () => go("/export") },
+      { id: "categories", icon: "pricetags-outline", title: "Categorías", text: "Categorías, subcategorías y auto-clasificación", keywords: "categorias subcategorias etiquetas organizar gastos ingresos automatico ia", onPress: () => go("/categories") },
     ];
     return [...tools, ...groups.flatMap((g) => g.items)];
   }, [groups, pendingCount]);
@@ -400,8 +335,6 @@ export default function MoreScreen() {
     [allSearchable, qNorm],
   );
 
-  const accentFor = (section?: SectionKey) =>
-    section ? colors.sections[section].ink : colors.primary;
 
   const confirmLogout = async () => {
     const ok = await dialog.confirm({
@@ -426,8 +359,6 @@ export default function MoreScreen() {
           paddingHorizontal: 14,
           borderRadius: 16,
           backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: qNorm ? colors.primary : colors.border,
         }}
       >
         <Ionicons name="search-outline" size={18} color={qNorm ? colors.primary : colors.muted} />
@@ -457,7 +388,7 @@ export default function MoreScreen() {
                 icon={it.icon}
                 title={it.title}
                 text={it.text}
-                ink={accentFor(it.section)}
+                ink={colors.textSecondary}
                 badge={it.badge}
                 right={it.right}
                 last={idx === filtered.length - 1}
@@ -474,7 +405,7 @@ export default function MoreScreen() {
               {profile?.avatarUrl ? (
                 <Image
                   source={{ uri: profile.avatarUrl }}
-                  style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.elevated, borderWidth: 2, borderColor: `${colors.primary}25` }}
+                  style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.elevated }}
                 />
               ) : (
                 <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySurface }}>
@@ -487,65 +418,30 @@ export default function MoreScreen() {
                 <Txt bold size={18} numberOfLines={1}>{name}</Txt>
                 <Txt size={13} muted numberOfLines={1}>{profile?.email ?? "Toca para completar tu perfil"}</Txt>
               </View>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: `${colors.primary}14` }}>
-                <Ionicons name="pencil-outline" size={13} color={colors.primary} />
-                <Text style={{ color: colors.primary, fontSize: 12, fontFamily: "AsapBold" }}>Editar</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                <Text style={{ color: colors.primary, fontSize: 13, fontFamily: "AsapSemiBold" }}>Editar</Text>
               </View>
             </Card>
           </TouchableOpacity>
 
-          {/* Herramientas frecuentes en grilla 2×2 */}
-          <View style={{ gap: 8 }}>
+          {/* Herramientas: las mismas filas que el resto de la pantalla */}
+          <View style={{ gap: 6 }}>
             <SectionLabel>Herramientas</SectionLabel>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <ToolTile
-                title="Análisis con IA"
-                text="Pregunta sobre tus gastos"
-                customIcon={<GeminiMark size={23} id="more-ai" />}
-                ink={colors.sections.plan.ink}
-                onPress={() => go("/analysis")}
-              />
-              <ToolTile
+            <Card style={{ paddingVertical: 4, gap: 0 }}>
+              <SettingRow icon="chatbubble-ellipses-outline" title="Análisis con IA" text="Pregunta sobre tus gastos" ink={colors.textSecondary} onPress={() => go("/analysis")} />
+              <SettingRow
+                icon="scan-outline"
                 title="Captura"
                 text={pendingCount > 0 ? `${pendingCount} por revisar` : "Comprobantes y correos"}
-                icon="scan-outline"
-                ink={colors.sections.people.ink}
+                ink={colors.textSecondary}
                 badge={pendingCount > 0 ? { text: String(pendingCount), tone: "danger" } : null}
                 onPress={() => go("/capture")}
               />
-            </View>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <ToolTile
-                title="Resumen mensual"
-                text="Flujo, resultado y PDF"
-                icon="bar-chart-outline"
-                ink={colors.sections.money.ink}
-                onPress={() => go("/reports")}
-              />
-              <ToolTile
-                title="Exportar"
-                text="CSV, Excel y PDF"
-                icon="download-outline"
-                ink={colors.sections.money.ink}
-                onPress={() => go("/export")}
-              />
-            </View>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <ToolTile
-                title="Categorías"
-                text="Organiza y clasifica solo"
-                icon="pricetags-outline"
-                ink={colors.sections.plan.ink}
-                onPress={() => go("/categories")}
-              />
-              <ToolTile
-                title="Historial IA"
-                text="Conversaciones guardadas"
-                icon="chatbubbles-outline"
-                ink={colors.sections.plan.ink}
-                onPress={() => go("/analysis/chats")}
-              />
-            </View>
+              <SettingRow icon="bar-chart-outline" title="Resumen mensual" text="Flujo, resultado y PDF" ink={colors.textSecondary} onPress={() => go("/reports")} />
+              <SettingRow icon="download-outline" title="Exportar" text="CSV, Excel y PDF" ink={colors.textSecondary} onPress={() => go("/export")} />
+              <SettingRow icon="pricetags-outline" title="Categorías" text="Organiza y clasifica solo" ink={colors.textSecondary} onPress={() => go("/categories")} />
+              <SettingRow icon="chatbubbles-outline" title="Historial IA" text="Conversaciones guardadas" ink={colors.textSecondary} last onPress={() => go("/analysis/chats")} />
+            </Card>
           </View>
 
           {/* Configuración agrupada en 4 tarjetas limpias */}
@@ -554,7 +450,6 @@ export default function MoreScreen() {
               <SectionLabel>{g.title}</SectionLabel>
               <Card style={{ paddingVertical: 4, gap: 0 }}>
                 {g.items.map((it, idx) => {
-                  const ink = accentFor(it.section);
                   const isAppearance = it.id === "appearance";
                   return (
                     <React.Fragment key={it.id}>
@@ -562,7 +457,7 @@ export default function MoreScreen() {
                         icon={it.icon}
                         title={it.title}
                         text={it.text}
-                        ink={ink}
+                        ink={colors.textSecondary}
                         badge={it.badge}
                         right={it.right}
                         last={!isAppearance && idx === g.items.length - 1}
@@ -596,11 +491,11 @@ export default function MoreScreen() {
                                   gap: 5,
                                   height: 36,
                                   borderRadius: 12,
-                                  backgroundColor: on ? colors.primarySurface : `${colors.primary}12`,
+                                  backgroundColor: on ? colors.primarySurface : `${colors.text}0A`,
                                 }}
                               >
-                                <Ionicons name={m.icon} size={14} color={on ? colors.onPrimary : colors.primary} />
-                                <Text style={{ color: on ? colors.onPrimary : colors.primary, fontSize: 12.5, fontFamily: "AsapBold" }}>
+                                <Ionicons name={m.icon} size={14} color={on ? colors.onPrimary : colors.textSecondary} />
+                                <Text style={{ color: on ? colors.onPrimary : colors.text, fontSize: 12.5, fontFamily: "AsapBold" }}>
                                   {m.label}
                                 </Text>
                               </TouchableOpacity>
@@ -616,7 +511,7 @@ export default function MoreScreen() {
           ))}
 
           {/* Cerrar sesión separado */}
-          <Card style={{ paddingVertical: 2, gap: 0, borderColor: `${colors.expense}28`, marginTop: 4 }}>
+          <Card style={{ paddingVertical: 2, gap: 0, marginTop: 4 }}>
             <SettingRow
               icon="log-out-outline"
               title="Cerrar sesión"

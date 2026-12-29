@@ -104,8 +104,8 @@ export default function PlanningScreen() {
               onPress={() => router.push("/contacts" as never)}
               activeOpacity={0.75}
               accessibilityRole="button"
-              accessibilityLabel="Personas"
-              style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.sections.people.ink}18` }}
+              accessibilityLabel="Contactos"
+              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.sections.people.ink}18` }}
             >
               <Ionicons name="people-outline" size={19} color={colors.sections.people.ink} />
             </TouchableOpacity>
@@ -152,7 +152,7 @@ export default function PlanningScreen() {
       </EditorialHeaderCard>
 
       {/* Sub-pestañas sin scroll horizontal */}
-      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
+      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}12`, borderRadius: 16, padding: 4 }}>
         {(modules.people
           ? ([["all", "Todos"], ["shared", "Compartidos"], ["personal", "Personales"]] as Array<[Filter, string]>)
           : ([["all", "Activos"], ["archived", "Archivados"]] as Array<[Filter, string]>)
@@ -165,7 +165,7 @@ export default function PlanningScreen() {
               activeOpacity={0.75}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
-              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.card : "transparent" }}
+              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.background : "transparent" }}
             >
               <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
                 {label}
@@ -193,9 +193,9 @@ export default function PlanningScreen() {
             activeOpacity={0.75}
             accessibilityRole="button"
             accessibilityLabel={showSearch ? "Ocultar búsqueda" : "Buscar servicio"}
-            style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: showSearch ? `${colors.primary}18` : `${colors.text}08` }}
+            style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: showSearch ? `${colors.primary}18` : "transparent" }}
           >
-            <Ionicons name="search-outline" size={17} color={showSearch ? colors.primary : colors.textSecondary} />
+            <Ionicons name="search-outline" size={20} color={showSearch ? colors.primary : colors.textSecondary} />
           </TouchableOpacity>
           {modules.people && (
             <TouchableOpacity
@@ -203,9 +203,9 @@ export default function PlanningScreen() {
               activeOpacity={0.75}
               accessibilityRole="button"
               accessibilityLabel={filter === "archived" ? "Ver servicios activos" : "Ver archivados"}
-              style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: filter === "archived" ? `${colors.primary}18` : `${colors.text}08` }}
+              style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: filter === "archived" ? `${colors.primary}18` : "transparent" }}
             >
-              <Ionicons name="archive-outline" size={17} color={filter === "archived" ? colors.primary : colors.textSecondary} />
+              <Ionicons name="archive-outline" size={20} color={filter === "archived" ? colors.primary : colors.textSecondary} />
             </TouchableOpacity>
           )}
           <TouchableOpacity
@@ -213,9 +213,9 @@ export default function PlanningScreen() {
             activeOpacity={0.75}
             accessibilityRole="button"
             accessibilityLabel={view === "cards" ? "Cambiar a vista de lista" : "Cambiar a vista de tarjetas"}
-            style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.text}08` }}
+            style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" }}
           >
-            <Ionicons name={view === "cards" ? "list-outline" : "grid-outline"} size={17} color={colors.textSecondary} />
+            <Ionicons name={view === "cards" ? "list-outline" : "grid-outline"} size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -234,7 +234,7 @@ export default function PlanningScreen() {
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close-circle" size={17} color={colors.muted} />
+              <Ionicons name="close-circle" size={20} color={colors.muted} />
             </TouchableOpacity>
           )}
         </View>
@@ -316,9 +316,8 @@ function Seats({ sub, color }: { sub: Subscription; color: string }) {
 function PaidBadge({ paid }: { paid: boolean }) {
   const { colors } = useAppTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, backgroundColor: paid ? `${colors.incomeStrong}1A` : `${colors.warningStrong}1A` }}>
-      <Ionicons name={paid ? "checkmark-circle" : "time-outline"} size={11} color={paid ? colors.incomeStrong : colors.warningStrong} />
-      <Text style={{ color: paid ? colors.incomeStrong : colors.warningStrong, fontSize: 10.5, fontFamily: "AsapBold" }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+      <Text style={{ color: paid ? colors.incomeStrong : colors.warningStrong, fontSize: 12, fontFamily: "AsapSemiBold" }}>
         {paid ? "Pagado" : "Por pagar"}
       </Text>
     </View>
@@ -333,7 +332,7 @@ function ServiceCard({ sub, today, isDark, onPress }: { sub: Subscription; today
   const showPaid = sub.status === "active" && typeof sub.currentCyclePaid === "boolean";
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`${sub.name}, ${formatSoles(sub.terms?.announcedPrice)}, ${r.text}`}
-      style={{ width: "47.5%", borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 14, gap: 10, opacity: dim ? 0.78 : 1 }}>
+      style={{ flexGrow: 1, flexBasis: "46%", maxWidth: "48.6%", borderRadius: 16, backgroundColor: colors.card, padding: 14, gap: 10, opacity: dim ? 0.78 : 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
         <ServiceIcon name={sub.icon || "receipt"} size={24} color={tone} />
         {showPaid ? <PaidBadge paid={sub.currentCyclePaid!} /> : (r.soon && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: r.color }} />)}

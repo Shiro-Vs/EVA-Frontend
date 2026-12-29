@@ -161,15 +161,16 @@ export default function LoansHubScreen() {
           onPress={() => router.push("/contacts" as never)}
           activeOpacity={0.75}
           accessibilityRole="button"
-          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: `${colors.text}08` }}
+          style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40 }}
         >
-          <Ionicons name="people-outline" size={16} color={colors.sections.people.ink} />
-          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 13, fontFamily: "AsapBold" }}>Personas</Text>
+          <Ionicons name="people-outline" size={20} color={colors.textSecondary} />
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 14, fontFamily: "AsapSemiBold" }}>Contactos</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.muted} />
         </TouchableOpacity>
       )}
 
       {/* Sub-pestañas: Personas | Por cobrar | Bancarios */}
-      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
+      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}12`, borderRadius: 16, padding: 4 }}>
         {tabItems.map((t) => {
           const on = activeTab === t.id;
           return (
@@ -179,7 +180,7 @@ export default function LoansHubScreen() {
               activeOpacity={0.75}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
-              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.card : "transparent" }}
+              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.background : "transparent" }}
             >
               <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
                 {t.label}

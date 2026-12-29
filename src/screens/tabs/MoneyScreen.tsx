@@ -195,9 +195,9 @@ export default function MoneyScreen() {
             accessibilityRole="button"
             accessibilityLabel={hidden ? "Mostrar saldos" : "Ocultar saldos"}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={{ width: 32, height: 32, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.text}08` }}
+            style={{ width: 32, height: 32, borderRadius: 12, alignItems: "center", justifyContent: "center" }}
           >
-            <Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={16} color={hidden ? colors.primary : colors.textSecondary} />
+            <Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={20} color={hidden ? colors.primary : colors.textSecondary} />
           </TouchableOpacity>
         </View>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.text, fontSize: 34, fontFamily: "AsapBold", fontVariant: ["tabular-nums"], letterSpacing: -0.5 }}>
@@ -234,13 +234,7 @@ export default function MoneyScreen() {
               flexDirection: "row",
               alignItems: "center",
               gap: 8,
-              paddingLeft: 12,
-              paddingRight: 8,
-              paddingVertical: 7,
-              borderRadius: 12,
-              backgroundColor: `${colors.primary}10`,
-              borderWidth: 1,
-              borderColor: `${colors.primary}25`,
+              paddingVertical: 4,
             }}
           >
             <TouchableOpacity
@@ -249,9 +243,9 @@ export default function MoneyScreen() {
               accessibilityRole="button"
               style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 7 }}
             >
-              <Ionicons name="sparkles-outline" size={15} color={colors.primary} />
-              <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 12, fontFamily: "Asap" }}>
-                Sugerencia hoy: usa <Text style={{ fontFamily: "AsapBold" }}>{bestCard.name}</Text> ({bestCard.daysToPay} días)
+              <Ionicons name="card-outline" size={16} color={colors.textSecondary} />
+              <Text numberOfLines={1} style={{ flex: 1, color: colors.textSecondary, fontSize: 13, fontFamily: "Asap" }}>
+                Hoy te conviene <Text style={{ color: colors.text, fontFamily: "AsapSemiBold" }}>{bestCard.name}</Text>: {bestCard.daysToPay} días de plazo
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -291,7 +285,7 @@ export default function MoneyScreen() {
           </TouchableOpacity>
           {showArchived && archived.map((a) => (
             <TouchableOpacity key={a.id} onPress={() => router.push(`/account/${a.id}/edit` as never)} activeOpacity={0.75} accessibilityRole="button"
-              style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+              style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.card }}>
               <View style={{ flex: 1 }}>
                 <Txt bold size={14} numberOfLines={1}>{a.name}</Txt>
                 <Txt size={12} muted>{hidden ? MASK : formatSoles(a.balance)} · Archivada</Txt>
@@ -310,10 +304,10 @@ export default function MoneyScreen() {
               onPress={() => router.push("/classify" as never)}
               activeOpacity={0.75}
               accessibilityRole="button"
-              style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 99, backgroundColor: `${colors.primary}14` }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4, paddingVertical: 5 }}
             >
               <Ionicons name="pricetag-outline" size={12} color={colors.primary} />
-              <Text style={{ color: colors.primary, fontSize: 11.5, fontFamily: "AsapBold" }}>
+              <Text style={{ color: colors.primary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
                 {uncatHasMore ? `${uncatCount}+` : uncatCount} sin cat.
               </Text>
             </TouchableOpacity>
@@ -334,10 +328,10 @@ export default function MoneyScreen() {
               borderRadius: 12,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: showSearch || search ? `${colors.primary}18` : `${colors.text}08`,
+              backgroundColor: showSearch || search ? `${colors.primary}18` : "transparent",
             }}
           >
-            <Ionicons name="search-outline" size={17} color={showSearch || search ? colors.primary : colors.textSecondary} />
+            <Ionicons name="search-outline" size={20} color={showSearch || search ? colors.primary : colors.textSecondary} />
           </TouchableOpacity>
           {list.length > 1 && (
             <TouchableOpacity
@@ -351,10 +345,10 @@ export default function MoneyScreen() {
                 borderRadius: 12,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: showAccountFilter || accountId ? `${colors.primary}18` : `${colors.text}08`,
+                backgroundColor: showAccountFilter || accountId ? `${colors.primary}18` : "transparent",
               }}
             >
-              <Ionicons name="options-outline" size={17} color={showAccountFilter || accountId ? colors.primary : colors.textSecondary} />
+              <Ionicons name="options-outline" size={20} color={showAccountFilter || accountId ? colors.primary : colors.textSecondary} />
               {accountId && (
                 <View style={{ position: "absolute", top: 6, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
               )}
@@ -417,12 +411,12 @@ export default function MoneyScreen() {
                 accessibilityLabel={`Ver resumen del ${g.label}`}
                 style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 }}
               >
-                <Text style={{ color: colors.textSecondary, fontSize: 11.5, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.9 }}>
+                <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
                   {g.label}
                 </Text>
                 {g.netCents !== 0n && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-                    <Text style={{ color: hidden ? colors.textSecondary : netColor, fontSize: 11.5, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>
+                    <Text style={{ color: hidden ? colors.textSecondary : netColor, fontSize: 12.5, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>
                       {hidden ? MASK : `${netSign}${formatSoles(netStr)}`}
                     </Text>
                     <Ionicons name="chevron-forward" size={12} color={colors.muted} />
@@ -468,8 +462,8 @@ function FilterChip({ label, active, onPress }: { label: string; active: boolean
   const { colors } = useAppTheme();
   return (
     <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-      style={{ minHeight: 34, paddingHorizontal: 12, justifyContent: "center", borderRadius: 99, backgroundColor: active ? colors.primarySurface : `${colors.primary}12` }}>
-      <Txt size={12} bold color={active ? colors.onPrimary : colors.primary}>{label}</Txt>
+      style={{ minHeight: 34, paddingHorizontal: 12, justifyContent: "center", borderRadius: 10, backgroundColor: active ? colors.primarySurface : `${colors.text}0A` }}>
+      <Txt size={13} bold={active} color={active ? colors.onPrimary : colors.text}>{label}</Txt>
     </TouchableOpacity>
   );
 }

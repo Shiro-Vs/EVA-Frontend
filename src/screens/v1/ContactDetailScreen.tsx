@@ -3,7 +3,7 @@ import { Platform, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
-import { Button, Card, Chip, ErrorBox, Heading, KV, Loading, Money, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Heading, KV, LinkRow, Loading, Money, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
@@ -43,7 +43,7 @@ export default function ContactDetailScreen({ contactId }: { contactId: string }
             {svc.seats.map((seat) => <KV key={seat.seatId} label={`${seat.label} · cuota ${formatSoles(seat.quota)}`} value={cmpMoney(seat.pending, "0.00") > 0 ? `debe ${formatSoles(seat.pending)}` : "al día"} />)}
           </Card>
           {svc.charges.map((c) => (
-            <Card key={c.obligationId} outlined>
+            <Card key={c.obligationId} row>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Txt bold size={14}>{c.seatLabel} · {humanRange(c.cycle.start, c.cycle.end)}</Txt>
@@ -87,15 +87,15 @@ export default function ContactDetailScreen({ contactId }: { contactId: string }
         </>
       )}
 
-      <View style={{ gap: 10 }}>
-        <Button title="Cobros registrados" variant="secondary" icon="receipt-outline" onPress={() => router.push(`/contact/${contactId}/receipts` as never)} />
-        <Button title="Convertir deuda en préstamo" variant="secondary" icon="swap-horizontal-outline" onPress={() => router.push(`/contact/${contactId}/convert` as never)} />
-        <Button title="Préstamos" variant="secondary" icon="cash-outline" onPress={() => router.push({ pathname: "/loans", params: { contactId } })} />
-      </View>
+      <View>
+        <LinkRow title="Cobros registrados" icon="receipt-outline" onPress={() => router.push(`/contact/${contactId}/receipts` as never)} />
+        <LinkRow title="Convertir deuda en préstamo" icon="swap-horizontal-outline" onPress={() => router.push(`/contact/${contactId}/convert` as never)} />
+        <LinkRow title="Préstamos" icon="cash-outline" onPress={() => router.push({ pathname: "/loans", params: { contactId } })} />
       {owes && (
-        <Button title="Recordar por WhatsApp" variant="secondary" icon="logo-whatsapp" onPress={async () => { const ok = await openWhatsApp(s.shareText, phone); if (!ok) await shareText(s.shareText); }} />
+        <LinkRow title="Recordar por WhatsApp" icon="logo-whatsapp" onPress={async () => { const ok = await openWhatsApp(s.shareText, phone); if (!ok) await shareText(s.shareText); }} />
       )}
-      <Button title={copied ? (Platform.OS === "web" ? "Texto listo para pegar" : "Estado compartido") : "Compartir estado de cuenta"} variant="secondary" icon="share-outline" onPress={async () => { await shareText(s.shareText); setCopied(true); setTimeout(() => setCopied(false), 2500); }} />
+      <LinkRow title={copied ? (Platform.OS === "web" ? "Texto listo para pegar" : "Estado compartido") : "Compartir estado de cuenta"} icon="share-outline" onPress={async () => { await shareText(s.shareText); setCopied(true); setTimeout(() => setCopied(false), 2500); }} />
+      </View>
       <Txt size={12} muted>Prepara un texto discreto para ti: EVA no envía mensajes por su cuenta.</Txt>
     </Screen>
   );

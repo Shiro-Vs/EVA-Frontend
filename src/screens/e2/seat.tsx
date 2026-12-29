@@ -102,7 +102,7 @@ export function SeatScreen() {
 
           <Heading>Cortesías</Heading>
           {(courtesies.data ?? []).length === 0 ? <Card><Txt muted>Sin cortesías.</Txt></Card> : (courtesies.data ?? []).map((c) => (
-            <Card key={c.id} outlined>
+            <Card key={c.id} row>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Txt bold size={14}>{KIND_TEXT[c.kind]}</Txt>
@@ -118,7 +118,7 @@ export function SeatScreen() {
 
           <Heading>Cargos</Heading>
           {s.charges.length === 0 ? <Card><Txt muted>Sin cargos todavía.</Txt></Card> : s.charges.map((c) => (
-            <Card key={c.obligationId} outlined>
+            <Card key={c.obligationId} row>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Txt bold size={14}>{humanRange(c.cycle.start, c.cycle.end)}</Txt>
@@ -135,7 +135,7 @@ export function SeatScreen() {
             <>
               <Heading>Cargos cancelados</Heading>
               {s.voidedCharges.map((v) => (
-                <Card key={v.obligationId} outlined><Txt size={13}>{humanRange(v.cycle.start, v.cycle.end)} · {formatSoles(v.gross)}</Txt><Txt size={12} muted>{v.reason}</Txt></Card>
+                <Card key={v.obligationId} row><Txt size={13}>{humanRange(v.cycle.start, v.cycle.end)} · {formatSoles(v.gross)}</Txt><Txt size={12} muted>{v.reason}</Txt></Card>
               ))}
             </>
           )}

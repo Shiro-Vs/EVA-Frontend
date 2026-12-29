@@ -150,7 +150,7 @@ export function LedgerLoanScreen() {
         {l.nextDue && <KV label="Próximo vencimiento" value={`${humanDate(l.nextDue.dueDate)} · ${formatSoles(l.nextDue.amount)}`} />}
         {l.note ? (
           <View style={{ marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border, gap: 2 }}>
-            <Txt size={11} muted style={{ textTransform: "uppercase", letterSpacing: 0.8, fontFamily: "AsapSemiBold" }}>Motivo / nota</Txt>
+            <Txt size={12.5} muted style={{ fontFamily: "AsapSemiBold" }}>Motivo / nota</Txt>
             <Txt size={13.5}>{l.note}</Txt>
           </View>
         ) : null}
@@ -159,7 +159,7 @@ export function LedgerLoanScreen() {
 
       <Heading>Cargos</Heading>
       {charges.filter((c) => c.status !== "void").map((c) => (
-        <Card key={c.id} outlined>
+        <Card key={c.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}><Txt bold size={14}>{CONCEPT[c.concept]}{c.installmentNo ? ` · cuota ${c.installmentNo}` : c.periodNo ? ` · período ${c.periodNo}` : ""}</Txt><Txt size={12} muted>{c.dueDate ? `Vence ${humanDate(c.dueDate)}` : "Sin fecha"} · {formatSoles(c.amount)}{c.paid !== "0.00" ? ` · pagado ${formatSoles(c.paid)}` : ""}{c.status === "capitalized" ? " · capitalizado" : ""}</Txt></View>
             {c.status === "capitalized" ? <Chip status="converted" label="Capitalizado" /> : c.pending === "0.00" ? <Chip status="paid" /> : c.overdue ? <Chip status="overdue" /> : <Txt bold size={13}>{formatSoles(c.pending)}</Txt>}
@@ -212,7 +212,7 @@ export function LedgerLoanScreen() {
 
       <Heading>Pagos</Heading>
       {(l.payments as Array<{ id: string; paidOn: string; amount: string; unapplied: string; kind: string; status: string }>).map((p) => (
-        <Card key={p.id} outlined>
+        <Card key={p.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Txt style={{ flex: 1 }} size={13}>{humanDate(p.paidOn)} · {formatSoles(p.amount)}{p.kind === "payoff" ? " · anticipado" : ""}{p.unapplied !== "0.00" ? ` · a favor ${formatSoles(p.unapplied)}` : ""}</Txt>
             {p.status === "active" ? (

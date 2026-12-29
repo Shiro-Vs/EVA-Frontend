@@ -22,7 +22,7 @@ export function EditorialHeaderCard({
       style={[
         {
           backgroundColor: colors.card,
-          borderRadius: 24,
+          borderRadius: 18,
           padding: 18,
           overflow: "hidden",
         },

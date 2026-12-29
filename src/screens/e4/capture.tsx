@@ -83,7 +83,7 @@ export function CaptureInboxScreen() {
         <>
           <Heading>No se pudieron leer</Heading>
           {failed.map((d) => (
-            <Card key={d.id} outlined>
+            <Card key={d.id} row>
               <Txt bold>{ORIGIN[d.origin]}{d.filename ? ` · ${d.filename}` : d.subject ? ` · ${d.subject}` : ""}</Txt>
               <Txt size={12} muted>{d.error?.detail ?? "Error"}</Txt>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
@@ -392,7 +392,7 @@ export function CaptureDocumentScreen() {
       {x.runs.length > 0 && (
         <>
           <Heading>Intentos de lectura</Heading>
-          {x.runs.map((r, i) => <Card key={i} outlined><Txt size={13} bold>{r.status === "ok" ? "Lectura correcta" : "No se pudo leer"}</Txt><Txt size={12} muted>{r.status === "ok" ? "El comprobante se procesó correctamente." : "Puedes reintentar o registrar el movimiento a mano."}</Txt></Card>)}
+          {x.runs.map((r, i) => <Card key={i} row><Txt size={13} bold>{r.status === "ok" ? "Lectura correcta" : "No se pudo leer"}</Txt><Txt size={12} muted>{r.status === "ok" ? "El comprobante se procesó correctamente." : "Puedes reintentar o registrar el movimiento a mano."}</Txt></Card>)}
         </>
       )}
     </Screen>
@@ -432,7 +432,7 @@ export function CaptureBatchScreen() {
     return (
       <Screen title="Resultado" footer={<Button title="Volver a la bandeja" onPress={() => router.replace("/capture" as never)} />}>
         <Notice tone={result.summary.failed ? "warn" : "ok"}>Aceptadas: {result.summary.accepted} · Fallidas: {result.summary.failed}</Notice>
-        {result.failed.map((f) => <Card key={f.id} outlined><Txt bold>No se pudo aceptar</Txt><Txt size={12} muted>{f.message}</Txt></Card>)}
+        {result.failed.map((f) => <Card key={f.id} row><Txt bold>No se pudo aceptar</Txt><Txt size={12} muted>{f.message}</Txt></Card>)}
         <Txt size={12} muted>Cada propuesta se confirma por separado: una que falla no afecta a las demás.</Txt>
       </Screen>
     );
@@ -442,7 +442,7 @@ export function CaptureBatchScreen() {
       <Screen title="Confirmar" subtitle="Revisa lo que se va a registrar"
         footer={<View style={{ gap: 8 }}><Button title={`Aceptar ${rows.length}`} busy={accept.busy} onPress={accept.submit} /><Button title="Volver" variant="secondary" onPress={() => setStage("select")} /></View>}>
         {rows.map((r) => (
-          <Card key={r.p.id} outlined>
+          <Card key={r.p.id} row>
             <Txt bold>{r.p.counterparty ?? r.p.description ?? "Movimiento"} · {formatSoles(r.p.amount ?? "0")}</Txt>
             <Txt size={12} muted>{KIND[r.p.direction]} · {whenOf(r.p)}</Txt>
             {r.effects.map((e) => <KV key={e.accountId} label={accName(e.accountId)} value={`${formatSoles(e.before)} → ${formatSoles(e.after)}`} />)}
@@ -490,7 +490,7 @@ export function SenderRulesScreen() {
       </Card>
       <Heading>Reglas</Heading>
       {rules.loading && !rules.data ? <Loading /> : (rules.data ?? []).length === 0 ? <Empty icon="funnel-outline" title="Sin reglas" text="Crea una para que lo que llegue de un banco ya venga con su cuenta." /> : (rules.data ?? []).map((r) => (
-        <Card key={r.id} outlined>
+        <Card key={r.id} row>
           <Txt bold>{r.sender}</Txt>
           <Txt size={12} muted>{[r.accountId ? `Cuenta: ${accounts.data?.find((a) => a.id === r.accountId)?.name ?? ""}` : "", r.categoryId ? `Categoría: ${catName(r.categoryId)}` : ""].filter(Boolean).join(" · ")}</Txt>
           <Button title="Archivar" variant="secondary" busy={archive.busy} onPress={async () => { if (await archive.submit(r.id)) void rules.reload(); }} />

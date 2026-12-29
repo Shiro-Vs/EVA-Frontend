@@ -187,7 +187,7 @@ export default function LoginScreen() {
               onPress={handleLogin}
               disabled={isAuthenticating}
               accessibilityRole="button"
-              className="rounded-2xl h-12 px-4 items-center justify-center shadow-lg mt-2"
+              className="rounded-2xl h-12 px-4 items-center justify-center mt-2"
               style={{ backgroundColor: colors.primarySurface, opacity: isAuthenticating ? 0.7 : 1 }}
               activeOpacity={0.8}
             >
@@ -199,7 +199,7 @@ export default function LoginScreen() {
             {/* Divider */}
             <View className="flex-row items-center mt-3 mb-4">
               <View className="flex-1 h-[1px]" style={{ backgroundColor: colors.border }} />
-              <Text className="mx-4 text-[11px] tracking-widest uppercase" style={{ fontFamily: fonts.family.regular, color: colors.textSecondary }}>
+              <Text className="mx-4 text-[13px]" style={{ fontFamily: fonts.family.regular, color: colors.textSecondary }}>
                 O continúa con
               </Text>
               <View className="flex-1 h-[1px]" style={{ backgroundColor: colors.border }} />

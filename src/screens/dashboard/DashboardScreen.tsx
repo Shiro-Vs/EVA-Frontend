@@ -241,7 +241,7 @@ export default function DashboardScreen() {
             {profile?.avatarUrl ? (
               <Image
                 source={{ uri: profile.avatarUrl }}
-                style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.elevated, borderWidth: 1.5, borderColor: `${colors.primary}30` }}
+                style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.elevated }}
               />
             ) : (
               <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySurface }}>
@@ -258,20 +258,20 @@ export default function DashboardScreen() {
             accessibilityRole="button"
             accessibilityLabel={hidden ? "Mostrar saldos" : "Ocultar saldos"}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+            style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
           >
-            <Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={20} color={hidden ? colors.primary : colors.text} />
+            <Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={23} color={hidden ? colors.primary : colors.text} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={openNotifications}
             accessibilityRole="button"
             accessibilityLabel={unreadCount > 0 ? `Notificaciones nuevas: ${unreadCount}` : "Notificaciones"}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+            style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
           >
-            <Ionicons name="notifications-outline" size={20} color={colors.text} />
+            <Ionicons name="notifications-outline" size={23} color={colors.text} />
             {unreadCount > 0 && (
-              <View style={{ position: "absolute", top: -4, right: -4, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, backgroundColor: colors.dangerSurface, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.background }}>
+              <View style={{ position: "absolute", top: 0, right: 0, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, backgroundColor: colors.dangerSurface, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.background }}>
                 <Text style={{ color: colors.onPrimary, fontSize: 10.5, fontFamily: "AsapBold" }}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
               </View>
             )}
@@ -315,9 +315,9 @@ export default function DashboardScreen() {
                         activeOpacity={0.75}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: on }}
-                        style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: on ? colors.background : "transparent" }}
+                        style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: on ? colors.background : "transparent" }}
                       >
-                        <Text style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 11, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+                        <Text style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 12.5, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
                           {label}
                         </Text>
                       </TouchableOpacity>
@@ -329,7 +329,7 @@ export default function DashboardScreen() {
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   style={{ flexDirection: "row", alignItems: "center", gap: 2 }}
                 >
-                  <Text style={{ color: colors.primary, fontSize: 11.5, fontFamily: "AsapBold" }}>Ver resumen</Text>
+                  <Text style={{ color: colors.primary, fontSize: 13, fontFamily: "AsapSemiBold" }}>Ver resumen</Text>
                   <Ionicons name="chevron-forward" size={12} color={colors.primary} />
                 </TouchableOpacity>
               </View>
@@ -501,7 +501,7 @@ export default function DashboardScreen() {
             <Text style={{ color: colors.textSecondary, fontFamily: "Asap", textAlign: "center" }}>Todo al día. No hay avisos pendientes.</Text>
           </View>
         ) : (
-          <View style={{ backgroundColor: colors.card, borderRadius: 20, overflow: "hidden", marginHorizontal: 4, marginBottom: 6 }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: 16, overflow: "hidden", marginHorizontal: 4, marginBottom: 6 }}>
             {attention.map((a, i) => (
               <AttentionRow
                 key={a.id}

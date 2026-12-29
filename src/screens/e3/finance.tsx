@@ -664,7 +664,7 @@ export function CategoriesScreen() {
             {/* Selector horizontal limpio de categoría padre (solo al crear) */}
             {form.mode === "create" && activeRoots.length > 0 && (
               <View style={{ gap: 6 }}>
-                <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
+                <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
                   Ubicación
                 </Text>
                 <ScrollView
@@ -726,7 +726,7 @@ export function CategoriesScreen() {
 
             {!form.parentId && (
               <View style={{ gap: 6 }}>
-                <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
+                <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
                   Tipo
                 </Text>
                 <View style={{ flexDirection: "row", gap: 8 }}>
@@ -759,7 +759,7 @@ export function CategoriesScreen() {
 
             {/* Color: 2 filas desplazables (28 colores) o herencia suave en subcategoría */}
             <View style={{ gap: 8 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
+              <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
                 Color
               </Text>
               {form.parentId ? (
@@ -805,7 +805,7 @@ export function CategoriesScreen() {
 
             {/* Selector de 64 íconos en grilla desplazable compacta */}
             <View style={{ gap: 8 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
+              <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
                 Ícono
               </Text>
               <ScrollView
@@ -864,7 +864,7 @@ export function RulesScreen() {
       {rules.loading && !rules.data ? <Loading /> : rules.error ? <ErrorBox message={rules.error} onRetry={rules.reload} /> : (rules.data ?? []).length === 0 ? (
         <Empty icon="funnel-outline" title="Sin reglas" text="Una regla asigna o sugiere una categoría según cuenta, dirección, importe o texto." />
       ) : (rules.data ?? []).map((r) => (
-        <Card key={r.id} outlined style={{ opacity: r.status === "archived" ? 0.6 : 1 }}>
+        <Card key={r.id} row style={{ opacity: r.status === "archived" ? 0.6 : 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Txt bold>{r.name}</Txt>
@@ -1006,7 +1006,7 @@ export function ClassifyScreen() {
       ) : shown.map((o) => {
         const isOmitted = dismissed.has(o.id);
         return (
-          <Card key={o.id} outlined style={{ opacity: isOmitted ? 0.72 : 1 }}>
+          <Card key={o.id} row style={{ opacity: isOmitted ? 0.72 : 1 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Txt bold size={14}>{o.description || (o.kind === "income" ? "Ingreso" : "Gasto")}</Txt>

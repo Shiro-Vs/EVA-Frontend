@@ -30,11 +30,8 @@ export function EVAInput({ label, error, icon, rightAction, style, onFocus, onBl
       {label && (
         <Text
           style={{
-            fontSize: 11,
-            textTransform: "uppercase",
-            letterSpacing: 1.2,
+            fontSize: 13,
             marginBottom: 6,
-            marginLeft: 4,
             color: colors.textSecondary,
             fontFamily: fonts.family.semiBold,
           }}
@@ -78,7 +75,7 @@ export function EVAInput({ label, error, icon, rightAction, style, onFocus, onBl
               paddingTop: 0,
               paddingBottom: 0,
               color: disabled ? colors.muted : colors.text,
-              fontFamily: hasValue ? fonts.family.semiBold : fonts.family.italic,
+              fontFamily: hasValue ? fonts.family.semiBold : fonts.family.regular,
             },
             style,
           ]}

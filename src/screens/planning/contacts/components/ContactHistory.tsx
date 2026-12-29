@@ -57,8 +57,8 @@ export function ContactHistory({ contact, onBack, onAddServicePress, onEditPress
   if (loading && !summary) return <EVALoading message="Cargando perfil..." />;
 
   const back = (
-    <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Volver" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
-      <Ionicons name="chevron-back" size={22} color={colors.primary} />
+    <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Volver" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" }}>
+      <Ionicons name="chevron-back" size={26} color={colors.text} />
     </TouchableOpacity>
   );
 
@@ -93,11 +93,11 @@ export function ContactHistory({ contact, onBack, onAddServicePress, onEditPress
           {back}
           <View style={{ flexDirection: "row", gap: 8 }}>
             {onEditPress && (
-              <TouchableOpacity onPress={onEditPress} accessibilityRole="button" accessibilityLabel="Editar persona" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+              <TouchableOpacity onPress={onEditPress} accessibilityRole="button" accessibilityLabel="Editar persona" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" }}>
                 <Ionicons name="create-outline" size={19} color={colors.text} />
               </TouchableOpacity>
             )}
-            <TouchableOpacity onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel="Más acciones" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+            <TouchableOpacity onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel="Más acciones" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" }}>
               <Ionicons name="ellipsis-horizontal" size={20} color={colors.text} />
             </TouchableOpacity>
           </View>
