@@ -24,126 +24,6 @@
     "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
   },
   {
-    "advisoryId": "GHSA-27p8-2357-5qqv",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: DocType `name` Injection Bypasses requireWellFormed. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-4w3w-2rp5-g8jm",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: Attribute name injection via setAttribute() bypasses requireWellFormed. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-6gmq-8vp8-gcm6",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: XML fragment injection via invalid EntityReference.nodeName during requireWellFormed serialization. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-6h8r-xr42-gp59",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: Parser silently accepts a not-well-formed end tag whose name is followed by a line break and trailing content. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-8344-3jmq-59r6",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: Quadratic-time attribute deduplication. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-93r5-fhx6-vmg9",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: Quadratic-time parsing via the malformed-input recovery path — `parseElementStartPart` re-scan and `normalize()` adjacent-text merge. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-965w-775f-mr7g",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: Quadratic-memory consumption. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-c7q8-3ch8-vqpv",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: Processing Instruction Target Injection Bypasses requireWellFormed. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-w2rr-34g9-rvrj",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: Element name injection via createElement() bypasses requireWellFormed. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-x4fp-j954-r2f4",
-    "package": "@xmldom/xmldom",
-    "severity": "high",
-    "reason": "xmldom: End-tag Whitespace-Trim Regex ReDoS — quadratic backtracking in the 0.8.x end-tag parser. Serialización de XML en las herramientas de configuración de Expo (plugins de app.json). No se ejecuta en el teléfono. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-6j4f-fj2g-mc7p",
-    "package": "brace-expansion",
-    "severity": "high",
-    "reason": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion. Denegación de servicio por patrones anidados en herramientas de compilación (glob/minimatch). Solo corre en tu PC o en el CI. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-q2hr-2g5m-vwhr",
-    "package": "brace-expansion",
-    "severity": "high",
-    "reason": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service. Denegación de servicio por patrones anidados en herramientas de compilación (glob/minimatch). Solo corre en tu PC o en el CI. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-qhr7-859c-m2p7",
-    "package": "brace-expansion",
-    "severity": "high",
-    "reason": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion. Denegación de servicio por patrones anidados en herramientas de compilación (glob/minimatch). Solo corre en tu PC o en el CI. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-73wf-gq98-2v4g",
-    "package": "browserslist",
-    "severity": "high",
-    "reason": "Browserslist: Uncaught crash / prototype write via untrusted browserslist-stats.json custom stats (normalizeStats). Denegación de servicio por consultas o estadísticas manipuladas, en el empaquetado. Solo corre en tu PC o en el CI. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-c83g-rgw3-j3cx",
-    "package": "browserslist",
-    "severity": "high",
-    "reason": "Browserslist: Unbounded memory growth (no cache eviction) via distinct query results, leading to eventual OOM. Denegación de servicio por consultas o estadísticas manipuladas, en el empaquetado. Solo corre en tu PC o en el CI. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
     "advisoryId": "GHSA-qr28-fpjm-wq7f",
     "package": "decode-uri-component",
     "severity": "high",
@@ -176,46 +56,6 @@
     "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
   },
   {
-    "advisoryId": "GHSA-2883-xcg3-v3hh",
-    "package": "js-yaml",
-    "severity": "high",
-    "reason": "js-yaml: maxTotalMergeKeys does not limit CPU use for empty merge sources. Consumo de CPU al leer YAML en herramientas de desarrollo. No lee YAML de usuarios. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-5p4m-2wfm-xmqj",
-    "package": "js-yaml",
-    "severity": "high",
-    "reason": "JS-YAML: Quadratic CPU consumption in !!omap resolution (3.x and 4.x) — CVE-2026-59870 fix not backported. Consumo de CPU al leer YAML en herramientas de desarrollo. No lee YAML de usuarios. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-28wg-ghj8-5hjv",
-    "package": "nanoid",
-    "severity": "high",
-    "reason": "nanoid: non-secure generators can loop indefinitely with negative size. Bucles con tamaños inválidos en generadores personalizados, dentro de herramientas de compilación. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-2v37-7h3g-55p8",
-    "package": "nanoid",
-    "severity": "high",
-    "reason": "nanoid: custom generators can loop indefinitely when size is zero. Bucles con tamaños inválidos en generadores personalizados, dentro de herramientas de compilación. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
-    "advisoryId": "GHSA-xwg4-73v4-xw9w",
-    "package": "nanoid",
-    "severity": "high",
-    "reason": "nanoid: Integer Overflow or Wraparound. Bucles con tamaños inválidos en generadores personalizados, dentro de herramientas de compilación. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
-  },
-  {
     "advisoryId": "GHSA-fxqj-rqcc-2cmp",
     "package": "postcss",
     "severity": "high",
@@ -224,19 +64,235 @@
     "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
   },
   {
-    "advisoryId": "GHSA-pqg4-j6r4-53mv",
-    "package": "shell-quote",
-    "severity": "critical",
-    "reason": "shell-quote: `quote()` command injection via a line terminator in a token after a `{ comment }` token. Inyección de comandos en quote() de shell-quote, que usan las herramientas de línea de comandos de Expo al desarrollar. No se ejecuta en el teléfono ni con datos de usuarios. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
+    "advisoryId": "GHSA-42h4-gpjh-8xhf",
+    "package": "domutils",
+    "severity": "high",
+    "reason": "domutils: Many nodes from deeply nested or wide documents cause excessive CPU use in removeSubsets(). Dependencia transitiva de react-native-svg (css-select -> domutils) para parseo de SVGs locales en la app; no procesa HTML/XML arbitrario de usuarios. Sin fix sin degradar react-native-svg a 10.0.0 (breaking change).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
   },
   {
-    "advisoryId": "GHSA-68fv-2mgg-jv7q",
-    "package": "source-map-js",
+    "advisoryId": "GHSA-qx47-vpjg-465w",
+    "package": "domutils",
     "severity": "high",
-    "reason": "source-map-js allows event-loop denial of service through indexed source-map section offsets. Denegación de servicio con mapas de fuente manipulados, en el empaquetado. Sin arreglo sin subir de SDK de Expo (cambio mayor no evaluado).",
-    "addedOn": "2026-11-16",
-    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-02-16"
+    "reason": "domutils: Deeply nested documents make find() and findAll() take quadratic time. Dependencia transitiva de react-native-svg (css-select -> domutils) para parseo de SVGs locales en la app; no procesa HTML/XML arbitrario de usuarios. Sin fix sin degradar react-native-svg a 10.0.0 (breaking change).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-f3vc-4w2g-4762",
+    "package": "domutils",
+    "severity": "high",
+    "reason": "domutils: Deeply nested documents overflow the call stack during text extraction. Dependencia transitiva de react-native-svg (css-select -> domutils) para parseo de SVGs locales en la app; no procesa HTML/XML arbitrario de usuarios. Sin fix sin degradar react-native-svg a 10.0.0 (breaking change).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-5pwf-qwq7-cwxj",
+    "package": "domutils",
+    "severity": "high",
+    "reason": "domutils: Deeply nested documents overflow the call stack in findOne(), existsOne() and getElementById(). Dependencia transitiva de react-native-svg (css-select -> domutils) para parseo de SVGs locales en la app; no procesa HTML/XML arbitrario de usuarios. Sin fix sin degradar react-native-svg a 10.0.0 (breaking change).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-pvqx-4ghw-x6gp",
+    "package": "domutils",
+    "severity": "high",
+    "reason": "domutils: Comparing the positions of deeply nested nodes takes quadratic time. Dependencia transitiva de react-native-svg (css-select -> domutils) para parseo de SVGs locales en la app; no procesa HTML/XML arbitrario de usuarios. Sin fix sin degradar react-native-svg a 10.0.0 (breaking change).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-67qx-9g9r-35qr",
+    "package": "domutils",
+    "severity": "high",
+    "reason": "domutils: Nested feed items multiply media objects in getFeed(). Dependencia transitiva de react-native-svg (css-select -> domutils) para parseo de SVGs locales en la app; no procesa HTML/XML arbitrario de usuarios. Sin fix sin degradar react-native-svg a 10.0.0 (breaking change).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-wp8c-jm64-5g84",
+    "package": "parse5",
+    "severity": "high",
+    "reason": "parse5: denial of service through incorrect low-surrogate pairing. Dependencia transitiva de jest-expo (jest-environment-jsdom -> jsdom -> parse5); solo se ejecuta al correr pruebas en desarrollo/CI, nunca en la app. Sin fix sin subir jest-expo a v58 (breaking change ligado al upgrade de Expo SDK).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-25mm-r35j-6hgm",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance). Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-mhqm-9wj8-w7r4",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check). Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-jmj2-9c5q-vw73",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-hqgx-p3r3-2cfg",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-gvrf-jx37-rjv5",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-6wwr-g865-f46r",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Nested symlink target can escape node-tar extraction root. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-4pf9-5fpx-xmr6",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-3wwj-8j6r-q339",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5). Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-98v3-7xjr-fg83",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-wpwg-r92p-fjjh",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-rgjp-p5j7-w36x",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-qv2w-fc3h-pm27",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-p96f-8xj2-g85p",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-mpg7-vg3p-wc3m",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows). Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-ffhw-4r4q-5cwv",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-7c32-79xj-j3jp",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-72fp-85cc-g945",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-xm6h-2993-3ch9",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-9hmx-4f52-v64x",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-5qxq-cgm8-6j7r",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-343g-5v7x-x325",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-9239-v992-p74f",
+    "package": "tar",
+    "severity": "high",
+    "reason": "node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
   }
 ]
