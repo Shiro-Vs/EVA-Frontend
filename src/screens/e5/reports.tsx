@@ -619,8 +619,10 @@ export function MonthlyReportScreen() {
   const [detail, setDetail] = useState(false);
   const [filterSheet, setFilterSheet] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const accounts = useAsync(() => api.accounts(), []);
-  const rep = useAsync(() => api.monthly({ month, accountIds, detail }), [month, accountIds.join(","), detail]);
+  const accounts = useAsync(() => api.accounts(), [], { cached: true });
+  // Cada resumen lleva de qué mes y cuentas es: nunca se muestra el de otro mes bajo el título del elegido.
+  const wanted = `${month}|${accountIds.join(",")}`;
+  const rep = useAsync(async () => ({ of: wanted, detail, report: await api.monthly({ month, accountIds, detail }) }), [wanted, detail], { cached: true });
   useFocusReload(rep.reload);
   const [msg, setMsg] = useState<{ tone: "ok" | "info" | "err"; text: string } | null>(null);
 
@@ -659,7 +661,7 @@ export function MonthlyReportScreen() {
     await saveAndShare(f.bytes, f.filename ?? `resumen-${month}.pdf`, "application/pdf");
   });
 
-  const d = rep.data;
+  const d = rep.data?.of === wanted ? rep.data.report : null;
   const canNext = month < current;
   const activeAccounts = (accounts.data ?? []).filter((a) => a.status === "active");
 
@@ -742,7 +744,7 @@ export function MonthlyReportScreen() {
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       {[save.error, pdf.error].filter(Boolean).map((e, i) => <Notice key={i} tone="err">{e}</Notice>)}
 
-      {rep.loading && !d ? <Loading /> : rep.error || !d ? <ErrorBox message={rep.error ?? "No se pudo cargar el resumen."} onRetry={rep.reload} /> : (
+      {!d && !rep.error ? <Loading /> : rep.error || !d ? <ErrorBox message={rep.error ?? "No se pudo cargar el resumen."} onRetry={rep.reload} /> : (
         <>
           {d.differsFromLatestSaved === true && (
             <Notice tone="warn">Este mes cambió desde tu última versión guardada. Toca «Guardar» si quieres actualizar una copia.</Notice>
@@ -751,7 +753,7 @@ export function MonthlyReportScreen() {
           {d.counts.movements === 0 ? (
             <Empty icon="document-text-outline" title="Sin movimientos" text="No hay movimientos en este mes con los filtros elegidos." />
           ) : (
-            <ReportBody d={d} onRequestMovements={() => setDetail(true)} loadingMovements={rep.loading && detail} />
+            <ReportBody d={d} onRequestMovements={() => setDetail(true)} loadingMovements={detail && !rep.data?.detail} />
           )}
 
           {d.savedVersions.length > 0 && (

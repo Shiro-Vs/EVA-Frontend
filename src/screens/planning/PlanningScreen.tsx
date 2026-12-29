@@ -42,9 +42,9 @@ export default function PlanningScreen() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const subs = useAsync(() => api.subscriptions(), []);
-  const archivedSubs = useAsync(() => (filter === "archived" ? api.subscriptions("archived") : Promise.resolve<Subscription[]>([])), [filter === "archived"]);
-  const summary = useAsync(() => api.summary(), []);
+  const subs = useAsync(() => api.subscriptions(), [], { cached: true });
+  const archivedSubs = useAsync(() => (filter === "archived" ? api.subscriptions("archived") : Promise.resolve<Subscription[]>([])), [filter === "archived"], { cached: true });
+  const summary = useAsync(() => api.summary(), [], { cached: true });
   const reload = useCallback(() => {
     void subs.reload();
     void summary.reload();

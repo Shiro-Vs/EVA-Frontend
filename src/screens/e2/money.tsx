@@ -5,7 +5,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Account, SmartCategorySuggestion } from "../../api/types";
 import { ApiError } from "../../api/http";
-import { AccountPicker, CategoryPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
+import { QuickDate } from "../../components/v1/DatePicker";
+import { AccountPicker, BigMoneyField, CategoryPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
 import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Money, Notice, Screen, Txt, SwitchRow } from "../../components/v1/ui";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -367,9 +368,10 @@ export function OperationNewScreen() {
   const params = useLocalSearchParams<{ kind?: string; accountId?: string; toAccountId?: string }>();
   const initialKind: "income" | "expense" | "transfer" =
     params.kind === "income" || params.kind === "transfer" ? params.kind : "expense";
-  const contacts = useAsync(() => api.contacts(), []);
-  const categoriesQ = useAsync(() => api.categories("active"), []);
-  const prefsQ = useAsync(() => api.preferences().catch(() => null), []);
+  const contacts = useAsync(() => api.contacts(), [], { cached: true });
+  const categoriesQ = useAsync(() => api.categories("active"), [], { cached: true });
+  const prefsQ = useAsync(() => api.preferences().catch(() => null), [], { cached: true });
+  const [showPerson, setShowPerson] = useState(false);
   const [kind, setKind] = useState<"income" | "expense" | "transfer">(initialKind);
   const [expenseSub, setExpenseSub] = useState<ExpenseSubtype>("normal");
   const [incomeSub, setIncomeSub] = useState<IncomeSubtype>("normal");
@@ -490,6 +492,7 @@ export function OperationNewScreen() {
       </Screen>
     );
   }
+  const canLinkPerson = kind !== "transfer" && modules.people && (contacts.data ?? []).length > 0;
   const isInlineSpecial = (kind === "expense" && expenseSub !== "normal") || (kind === "income" && incomeSub !== "normal");
 
   const EXPENSE_SUBS: Array<{ id: ExpenseSubtype; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
@@ -641,18 +644,10 @@ export function OperationNewScreen() {
         <InlineLoanIncome onDone={() => done("/money")} />
       ) : (
         <>
+          {/* Lo imprescindible primero: importe; el resto ya viene propuesto o es opcional */}
+          <BigMoneyField value={amount} onChange={touch(setAmount)} autoFocus color={kind === "expense" ? colors.expenseStrong : kind === "income" ? colors.incomeStrong : colors.primary} />
           <Card>
-            <AccountPicker
-              label={kind === "transfer" ? "Sale de" : kind === "income" ? "Entra a" : "Se paga con"}
-              value={from}
-              onChange={changeFrom}
-              exclude={kind === "transfer" ? to : undefined}
-              excludeTypes={kind === "income" ? ["credit"] : undefined}
-            />
-            {kind === "transfer" && <AccountPicker label="Llega a" value={to} onChange={touch(setTo)} exclude={from} />}
-            <MoneyField label="Importe" value={amount} onChange={touch(setAmount)} />
-            <DateField label="Fecha (hoy si la dejas vacía)" value={date} optional onChange={touch(setDate)} />
-            <Field label="Descripción (opcional)" value={description} onChangeText={touch(setDescription)} placeholder="Ej. Almuerzo, supermercado, sueldo…" autoCapitalize="sentences" maxLength={200} />
+            <Field label={kind === "expense" ? "¿En qué? (opcional)" : "Descripción (opcional)"} value={description} onChangeText={touch(setDescription)} placeholder={kind === "income" ? "Ej. Sueldo, venta…" : kind === "transfer" ? "Ej. Ahorro del mes" : "Ej. Almuerzo, supermercado…"} autoCapitalize="sentences" maxLength={200} />
             {kind !== "transfer" && (
               <CategoryPicker
                 kind={kind === "income" ? "income" : "expense"}
@@ -735,7 +730,22 @@ export function OperationNewScreen() {
                   ))}
               </View>
             )}
-            {kind !== "transfer" && modules.people && (contacts.data ?? []).length > 0 && (
+            <AccountPicker
+              label={kind === "transfer" ? "Sale de" : kind === "income" ? "Entra a" : "Se paga con"}
+              value={from}
+              onChange={changeFrom}
+              exclude={kind === "transfer" ? to : undefined}
+              excludeTypes={kind === "income" ? ["credit"] : undefined}
+            />
+            {kind === "transfer" && <AccountPicker label="Llega a" value={to} onChange={touch(setTo)} exclude={from} />}
+            <QuickDate value={date} onChange={touch(setDate)} />
+            {canLinkPerson && !showPerson && !contactId && (
+              <TouchableOpacity onPress={() => setShowPerson(true)} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 4 }}>
+                <Ionicons name="person-add-outline" size={16} color={colors.primary} />
+                <Text style={{ color: colors.primary, fontSize: 13.5, fontFamily: "AsapBold" }}>Vincular a una persona</Text>
+              </TouchableOpacity>
+            )}
+            {canLinkPerson && (showPerson || contactId) && (
               <Choice select label="Persona (opcional)" value={contactId} onChange={(v) => touch(setContactId)(v === contactId ? null : v)}
                 options={(contacts.data ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, label: c.name }))} />
             )}

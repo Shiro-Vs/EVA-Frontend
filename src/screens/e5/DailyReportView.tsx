@@ -10,7 +10,7 @@ import { resolveCategoryVisual } from "../../constants/categories";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
-import { humanDate } from "../../utils/dates";
+import { humanDate, shiftIsoDays } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
 
 const WEEKDAY = ["D", "L", "M", "X", "J", "V", "S"];
@@ -31,12 +31,6 @@ const KIND_LABEL: Record<string, string> = {
   opening: "Saldo inicial",
 };
 const LEGACY_REV_RE = /^Reversión de [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function shiftIsoDays(iso: string, delta: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
 
 function toCents(amount: string): bigint {
   const clean = amount.replace(",", "").trim();
@@ -60,6 +54,8 @@ function dayTitle(iso: string, today: string): string {
   return humanDate(iso);
 }
 
+const NO_ITEMS: OperationItem[] = [];
+
 /** Vista de Resumen diario: totales del día, tendencia de 7 días, categorías y movimientos del día. */
 export function DailyReportView({
   date,
@@ -77,10 +73,11 @@ export function DailyReportView({
   const fromDate = shiftIsoDays(date, -6);
 
   const opsQ = useAsync(
-    () => api.operations({ from: fromDate, to: date, limit: 200 }),
+    async () => ({ of: date, items: (await api.operations({ from: fromDate, to: date, limit: 200 })).items }),
     [fromDate, date, refreshKey],
+    { cached: true },
   );
-  const catsQ = useAsync(() => api.categories().catch(() => [] as Category[]), [refreshKey]);
+  const catsQ = useAsync(() => api.categories().catch(() => [] as Category[]), [refreshKey], { cached: true });
   useFocusReload(opsQ.reload);
 
   const catVisualById = useMemo(() => {
@@ -94,7 +91,9 @@ export function DailyReportView({
     return map;
   }, [catsQ.data, colors]);
 
-  const allItems = opsQ.data?.items ?? [];
+  // Lo de otro día no se usa: mostraría ceros o importes que no son del día elegido.
+  const ready = opsQ.data?.of === date;
+  const allItems = ready ? opsQ.data!.items : NO_ITEMS;
 
   const { dayItems, income, expense, net, byCategory, weekBars, weekAvg } = useMemo(() => {
     const byDate = new Map<string, OperationItem[]>();
@@ -203,7 +202,7 @@ export function DailyReportView({
         </TouchableOpacity>
       </View>
 
-      {opsQ.loading && !opsQ.data ? (
+      {!ready && !opsQ.error ? (
         <Loading />
       ) : opsQ.error ? (
         <ErrorBox message={opsQ.error} onRetry={opsQ.reload} />

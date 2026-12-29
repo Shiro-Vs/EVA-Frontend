@@ -43,16 +43,16 @@ export default function MoneyScreen() {
   const router = useRouter();
   const cardW = Math.min(224, Math.round(useWindowDimensions().width * 0.56));
   const cardH = Math.round(cardW / 1.586);
-  const accounts = useAsync(() => api.accounts(), []);
-  const summary = useAsync(() => api.summary(), []);
-  const uncategorized = useAsync(() => api.operations({ uncategorized: "true", limit: 20 }).catch(() => null), []);
+  const accounts = useAsync(() => api.accounts(), [], { cached: true });
+  const summary = useAsync(() => api.summary(), [], { cached: true });
+  const uncategorized = useAsync(() => api.operations({ uncategorized: "true", limit: 20 }).catch(() => null), [], { cached: true });
   const [kind, setKind] = useState<string | undefined>(undefined);
   const [accountId, setAccountId] = useState<string | undefined>(undefined);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [hidden, setHidden] = useState(false);
-  const [more, setMore] = useState<OperationItem[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
+  /** Páginas siguientes, atadas a la primera página de la que salieron: si esta cambia (filtro, recarga), dejan de valer. */
+  const [extra, setExtra] = useState<{ base: object; items: OperationItem[]; cursor: string | null } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -102,11 +102,10 @@ export default function MoneyScreen() {
     [creditCount],
   );
 
-  const ops = useAsync(async () => {
-    const r = await api.operations({ limit: PAGE, kind, accountId, q: debouncedSearch || undefined });
-    setMore([]); setCursor(r.nextCursor); setMoreError(null);
-    return r.items;
-  }, [kind, accountId, debouncedSearch]);
+  const ops = useAsync(() => api.operations({ limit: PAGE, kind, accountId, q: debouncedSearch || undefined }), [kind, accountId, debouncedSearch], { cached: true });
+  const more = extra && extra.base === ops.data ? extra : null;
+  const cursor = more ? more.cursor : ops.data?.nextCursor ?? null;
+  useEffect(() => { setMoreError(null); }, [ops.data]);
 
   const reload = useCallback(() => {
     void accounts.reload();
@@ -129,11 +128,12 @@ export default function MoneyScreen() {
   }, [accounts.reload, summary.reload, ops.reload, uncategorized.reload, advisor.reload]);
 
   const loadMore = async () => {
-    if (!cursor || loadingMore) return;
+    const base = ops.data;
+    if (!base || !cursor || loadingMore) return;
     setLoadingMore(true); setMoreError(null);
     try {
       const r = await api.operations({ limit: PAGE, kind, accountId, q: debouncedSearch || undefined, cursor });
-      setMore((m) => [...m, ...r.items]); setCursor(r.nextCursor);
+      setExtra((x) => ({ base, items: [...(x?.base === base ? x.items : []), ...r.items], cursor: r.nextCursor }));
     } catch (e) { setMoreError(errorMessage(e)); }
     finally { setLoadingMore(false); }
   };
@@ -144,7 +144,7 @@ export default function MoneyScreen() {
   const s = summary.data;
   const excludedCount = list.filter((a) => a.excludeFromTotal).length;
   const includedCount = s ? s.balance.accounts : list.length - excludedCount;
-  const items = useMemo(() => [...(ops.data ?? []), ...more], [ops.data, more]);
+  const items = useMemo(() => [...(ops.data?.items ?? []), ...(more?.items ?? [])], [ops.data, more]);
   const accountById = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.id, a.name])), [accounts.data]);
   const accountOptions = [{ id: "all", label: "Todas las cuentas" }, ...list.map((a) => ({ id: a.id, label: a.name }))];
 

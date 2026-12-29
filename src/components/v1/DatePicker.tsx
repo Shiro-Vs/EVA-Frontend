@@ -5,6 +5,8 @@ import BottomSheet from "../common/BottomSheet";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { MONTHS_ES, WEEKDAYS_ES, formatDateTyping, monthGrid, parseIso, shiftMonth, toIso } from "../../utils/calendar";
 import { todayLocalIso } from "../../utils/dates";
+import { control, hitSlopFor } from "../../constants/Layout";
+import { humanDate, shiftIsoDays } from "../../utils/dates";
 import { Field } from "./ui";
 
 /** Calendario en una hoja inferior: elige un día, cambia de mes con las flechas y de año tocando el título. */
@@ -83,6 +85,37 @@ export function CalendarSheet({ visible, value, onSelect, onClose, title = "Eleg
         </TouchableOpacity>
       </View>
     </BottomSheet>
+  );
+}
+
+/** Fecha de un toque: Hoy, Ayer u otra del calendario. Vacío = hoy (lo decide el servidor), que es lo habitual al anotar un gasto. */
+export function QuickDate({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+  const { colors } = useAppTheme();
+  const [open, setOpen] = useState(false);
+  const today = todayLocalIso();
+  const yesterday = shiftIsoDays(today, -1);
+  const isToday = value === "" || value === today;
+  const isOther = !isToday && value !== yesterday;
+  const chips = [
+    { id: "today", label: "Hoy", on: isToday, press: () => onChange("") },
+    { id: "yesterday", label: "Ayer", on: value === yesterday, press: () => onChange(yesterday) },
+    { id: "other", label: isOther ? humanDate(value) : "Otra fecha", on: isOther, press: () => setOpen(true) },
+  ];
+  return (
+    <View style={{ marginBottom: 4 }}>
+      <Text style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 6, marginLeft: 4, color: colors.textSecondary, fontFamily: "AsapSemiBold" }}>Fecha</Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {chips.map((c) => (
+          <TouchableOpacity key={c.id} onPress={c.press} accessibilityRole="button" accessibilityState={{ selected: c.on }} accessibilityLabel={c.id === "other" && isOther ? `Fecha: ${c.label}. Cambiar` : c.label}
+            hitSlop={hitSlopFor(control.compact)}
+            style={{ flex: 1, minHeight: control.compact, borderRadius: 14, flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.on ? colors.primary : colors.border, backgroundColor: c.on ? `${colors.primary}1A` : "transparent" }}>
+            {c.id === "other" && <Ionicons name="calendar-outline" size={15} color={c.on ? colors.primary : colors.textSecondary} />}
+            <Text numberOfLines={1} style={{ color: c.on ? colors.primary : colors.text, fontFamily: c.on ? "AsapBold" : "AsapMedium", fontSize: 13.5 }}>{c.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <CalendarSheet visible={open} value={value || today} onSelect={(iso) => onChange(iso === today ? "" : iso)} onClose={() => setOpen(false)} title="Fecha" />
+    </View>
   );
 }
 

@@ -6,6 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as SplashScreen from "expo-splash-screen";
 import LoadingSplash from "../src/components/common/LoadingSplash";
 import OfflineBanner from "../src/components/common/OfflineBanner";
+import UpdatingPill from "../src/components/common/UpdatingPill";
 import { View } from "react-native";
 import { useFonts } from 'expo-font';
 import { ThemeProvider, useAppThemeContext } from "../src/context/ThemeContext";
@@ -171,6 +172,7 @@ function RootLayoutContent() {
           <Stack.Screen name="auth-callback" />
           <Stack.Screen name="+not-found" />
         </Stack>
+        <UpdatingPill />
       </SafeAreaProvider>
 
       {showSplash && (

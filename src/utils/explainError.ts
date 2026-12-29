@@ -20,6 +20,7 @@ export function explainError(e: unknown, title?: string): Explained {
   if (typeof d?.children === "number") details.push(`${d.children} ${d.children === 1 ? "subcategoría" : "subcategorías"}`);
 
   if (x.code && BLOCKED.has(x.code)) return { kind: "blocked", title: title ?? "No se pudo", message, details: details.length ? details : undefined };
+  if (x.code === "TIMEOUT") return { kind: "error", title: "Sin respuesta del servidor", message };
   if (x.status === 0 || x.code === "NETWORK_ERROR") return { kind: "error", title: "Sin conexión", message: "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo." };
   return { kind: "error", title: title ?? "Algo salió mal", message, details: details.length ? details : undefined };
 }

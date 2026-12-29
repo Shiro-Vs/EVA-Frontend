@@ -42,9 +42,9 @@ export default function LoansHubScreen() {
   const tabOrder: LoansTab[] = modules.people ? ["people", "receivables", "bank"] : ["receivables", "bank"];
   const activeTab: LoansTab = tabOrder.includes(tab) ? tab : tabOrder[0]!;
 
-  const loansQ = useAsync(() => (modules.people ? api.loans() : Promise.resolve<Loan[]>([])), [modules.people]);
-  const recQ = useAsync(() => api.receivables().catch(() => [] as Receivable[]), []);
-  const bankQ = useAsync(() => api.bankLoans(), []);
+  const loansQ = useAsync(() => (modules.people ? api.loans() : Promise.resolve<Loan[]>([])), [modules.people], { cached: true });
+  const recQ = useAsync(() => api.receivables().catch(() => [] as Receivable[]), [], { cached: true });
+  const bankQ = useAsync(() => api.bankLoans(), [], { cached: true });
 
   const reload = useCallback(() => {
     if (modules.people) void loansQ.reload();
