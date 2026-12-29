@@ -1,4 +1,4 @@
-import { request, requestBytes } from "./http";
+import { request, requestBytes, TIMEOUT } from "./http";
 import type * as T from "./types";
 
 const get = async <R,>(path: string, query?: Record<string, string | number | undefined>) => (await request<R>("GET", path, { query })).data;
@@ -13,7 +13,7 @@ const patch = async <R,>(path: string, body: unknown, version: number) => (await
 export const api = {
   me: () => get<T.Profile>("/me"),
   summary: () => get<T.Summary>("/summary"),
-  tipToday: () => get<T.DailyTip>("/tips/today"),
+  tipToday: async () => (await request<T.DailyTip>("GET", "/tips/today", { timeoutMs: TIMEOUT.long })).data, // puede esperar a la IA
   patchMe: (body: { displayName?: string; defaultFreeDays?: number; exitDaysLimit?: number | null; avatarDataUrl?: string | null }, version: number) => patch<T.Profile>("/me", body, version),
 
   patchAccount: (id: string, body: { name?: string; color?: string | null; icon?: string | null; isDefault?: boolean; excludeFromTotal?: boolean }, version: number) => patch<T.Account>(`/accounts/${id}`, body, version),

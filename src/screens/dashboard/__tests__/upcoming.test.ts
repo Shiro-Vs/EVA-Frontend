@@ -1,4 +1,4 @@
-import { buildUpcoming, attentionSignature, countUnreadAttention, shortWhenBadge } from "../upcoming";
+import { buildUpcoming, pickUpcoming, attentionSignature, countUnreadAttention, shortWhenBadge } from "../upcoming";
 import type { AttentionItem } from "../attention";
 
 const TODAY = "2026-11-22";
@@ -63,5 +63,17 @@ describe("Próximos vencimientos y notificaciones vistas en Inicio", () => {
     // Al día siguiente, a1 pasa a vencido → vuelve a contar como 1 no vista.
     const a1Overdue: AttentionItem = { ...a1, tone: "danger", title: "Visa venció ayer" };
     expect(countUnreadAttention([a1Overdue, a2], seen)).toBe(1);
+  });
+});
+
+describe("Cuántos vencimientos caben en Inicio", () => {
+  const list = (...days: number[]) => days.map((d) => ({ id: String(d), days: d }) as never);
+  const shown = (...days: number[]) => pickUpcoming(list(...days)).map((x) => x.days);
+  it("con muchos vencidos deja sitio a lo que viene", () => expect(shown(-40, -30, -20, -10, 0, 1, 5)).toEqual([-40, -30, 0, 1]));
+  it("rellena con lo que haya", () => {
+    expect(shown(-3, 1, 2, 3, 4)).toEqual([-3, 1, 2, 3]);
+    expect(shown(-9, -8, -7, -6, -5)).toEqual([-9, -8, -7, -6]);
+    expect(shown(-9, -8, -7, -6, 2)).toEqual([-9, -8, -7, 2]);
+    expect(shown(1, 2)).toEqual([1, 2]);
   });
 });

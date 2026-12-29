@@ -18,6 +18,13 @@ export function todayLocalIso(now = new Date()): string {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
+/** Suma o resta días a una fecha ISO (fecha civil, sin zonas horarias). */
+export function shiftIsoDays(iso: string, delta: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
 export const isIsoDate = (s: string) => parseIso(s) !== null;
 
 const dim = (y: number, m1: number) => new Date(Date.UTC(y, m1, 0)).getUTCDate();

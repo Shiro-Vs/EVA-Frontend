@@ -1,4 +1,4 @@
-import { cacheClear, cacheRead, cacheWrite } from "./cache";
+import { cacheClear, cacheGeneration, cacheMarkWrite, cacheRead, cacheReadCurrent, cacheWrite } from "./cache";
 import { connectivity } from "./connectivity";
 import { KEYS, storage } from "./storage";
 
@@ -57,8 +57,9 @@ export const session = {
     const previous = tokenCache === undefined ? await storage.get(KEYS.token) : tokenCache;
     // Renovar el token de la MISMA persona no borra la caché; cambiar de persona o cerrar sesión, sí.
     const sameUser = previous && token && (subOf(previous) !== null && subOf(token) !== null ? subOf(previous) === subOf(token) : previous === token);
-    if (!sameUser && previous !== token) { await cacheClear(); connectivity.setOnline(); }
+    // El token cambia antes de esperar al borrado: ninguna petición nueva sale con la sesión anterior.
     tokenCache = token;
+    if (!sameUser && previous !== token) { await cacheClear(); connectivity.setOnline(); }
     if (token) await storage.set(KEYS.token, token);
     else { await storage.remove(KEYS.token); await session.setRefreshToken(null); }
   },
@@ -91,6 +92,42 @@ export interface RequestOptions {
   version?: number;
   /** Clave de idempotencia: reintentar con la MISMA clave devuelve el resultado ya guardado. */
   idempotencyKey?: string;
+  /** Tiempo máximo de espera, si el habitual no sirve (p. ej. la IA tarda más). */
+  timeoutMs?: number;
+}
+
+/** Tiempos máximos de espera. El servidor puede tardar ~15 s en despertar y la IA reintenta varias veces. */
+export const TIMEOUT = { read: 30_000, write: 60_000, long: 180_000 };
+
+/** POST que solo calculan o consultan (vistas previas, sugerencias, IA): no cambian los datos del usuario. */
+const READ_ONLY_POST = /\/(preview|suggest)$|^\/analysis/;
+
+class TimeoutError extends Error {}
+
+/** Ejecuta la petición completa (incluida la lectura del cuerpo) y la corta si pasa el tiempo máximo. */
+async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const ctrl = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => { reject(new TimeoutError()); ctrl.abort(); }, ms); });
+  try { return await Promise.race([run(ctrl.signal), limit]); } finally { clearTimeout(timer); }
+}
+
+/** Mientras se ejecuta `fromCache`, las lecturas se responden solo con lo guardado, sin tocar la red. */
+let cacheOnly: { served: boolean; missed: boolean } | null = null;
+
+/**
+ * Última respuesta guardada de una carga, sin esperar a la red; `null` si falta algo. Solo sirve para cargas que piden sus
+ * datos de una vez: las que encadenan peticiones (una depende de otra) no se deben usar aquí.
+ */
+export async function fromCache<T>(fn: () => Promise<T>): Promise<{ data: T } | null> {
+  const probe = { served: false, missed: false };
+  let pending: Promise<T>;
+  cacheOnly = probe;
+  try { pending = fn(); } finally { cacheOnly = null; }
+  try {
+    const data = await pending;
+    return probe.served && !probe.missed ? { data } : null;
+  } catch { return null; }
 }
 
 export interface ApiResponse<T> {
@@ -109,6 +146,8 @@ async function refreshOnce(): Promise<string | null> {
 }
 
 export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH", path: string, opts: RequestOptions = {}, retried = false): Promise<ApiResponse<T>> {
+  const probe = method === "GET" ? cacheOnly : null; // antes de cualquier espera: la marca solo vale en este instante
+  const generation = cacheGeneration();
   const base = await session.getBaseUrl();
   const token = await session.getToken();
   const qs = opts.query
@@ -121,21 +160,40 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH", path:
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
 
   const cacheKey = `${path}${qs}`;
+  if (probe) {
+    const hit = await cacheReadCurrent(cacheKey);
+    if (!hit) { probe.missed = true; throw new ApiError(0, "NOT_CACHED", "Todavía no estaba guardado."); }
+    probe.served = true;
+    return { data: hit.data as T, version: hit.version, replayed: false, cachedAt: hit.at };
+  }
+  // La fecha del dato es la de cuando se PIDIÓ: si se registra algo mientras llega la respuesta, ya nace atrasado.
+  const askedAt = new Date().toISOString();
+  const changesData = method !== "GET" && !READ_ONLY_POST.test(path);
   let res: Response;
+  let text: string;
+  const limit = opts.timeoutMs ?? (method === "GET" ? TIMEOUT.read : opts.idempotencyKey ? TIMEOUT.write : TIMEOUT.long);
   try {
-    res = await fetch(`${base}${path}${qs}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) });
-  } catch {
+    [res, text] = await withTimeout(limit, async (signal) => {
+      const r = await fetch(`${base}${path}${qs}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body), signal });
+      return [r, await r.text()] as const;
+    });
+  } catch (cause) {
+    const slow = cause instanceof TimeoutError;
+    if (changesData) await cacheMarkWrite(); // pudo llegar a guardarse
     // Sin red solo se CONSULTA: una lectura se sirve de la caché; una escritura nunca se finge confirmada (RN-OF01, RN-OF05).
     if (method === "GET") {
       const hit = await cacheRead(cacheKey);
-      if (hit) { connectivity.setOffline(hit.at); return { data: hit.data as T, version: hit.version, replayed: false, cachedAt: hit.at }; }
+      if (hit) { connectivity.setOffline(hit.at, slow); return { data: hit.data as T, version: hit.version, replayed: false, cachedAt: hit.at }; }
+      if (slow) throw new ApiError(0, "TIMEOUT", "El servidor está tardando demasiado en responder. Vuelve a intentarlo en un momento.");
       throw new ApiError(0, "NETWORK_ERROR", "Sin conexión, y esta información todavía no estaba guardada en tu teléfono.");
     }
+    // Sin respuesta a tiempo no se sabe si llegó a guardarse: nunca se afirma ni una cosa ni la otra.
+    if (slow) throw new ApiError(0, "TIMEOUT", opts.idempotencyKey ? "El servidor no confirmó a tiempo. Vuelve a tocar el botón sin cambiar los datos: no se duplicará." : "El servidor no confirmó a tiempo. Revisa si el cambio se guardó antes de repetirlo.");
     throw new ApiError(0, "NETWORK_ERROR", "Se perdió la conexión. Sin internet solo se puede consultar; si tocaste Guardar, reintenta: no se duplicará.");
   }
   connectivity.setOnline();
+  if (changesData) await cacheMarkWrite();
 
-  const text = await res.text();
   let json: unknown = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = null; }
 
@@ -150,7 +208,7 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH", path:
   }
   const etag = res.headers.get("etag");
   const version = etag ? Number(etag.replace(/"/g, "")) || undefined : undefined;
-  if (method === "GET") void cacheWrite(cacheKey, { at: new Date().toISOString(), version, data: json });
+  if (method === "GET") void cacheWrite(cacheKey, { at: askedAt, version, data: json }, generation);
   return {
     data: json as T,
     version,
@@ -164,7 +222,10 @@ export async function requestBytes(path: string, query?: Record<string, string |
   const token = await session.getToken();
   const qs = query ? "?" + Object.entries(query).filter(([, v]) => v !== undefined).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join("&") : "";
   let res: Response;
-  try { res = await fetch(`${base}${path}${qs}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); } catch { throw new ApiError(0, "NETWORK_ERROR", "No se pudo conectar con el servidor"); }
+  try { res = await withTimeout(TIMEOUT.long, (signal) => fetch(`${base}${path}${qs}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal })); } catch (cause) {
+    if (cause instanceof TimeoutError) throw new ApiError(0, "TIMEOUT", "El servidor tardó demasiado en preparar el archivo. Vuelve a intentarlo.");
+    throw new ApiError(0, "NETWORK_ERROR", "No se pudo conectar con el servidor");
+  }
   if (!res.ok) {
     let e: { code?: string; message?: string } | undefined;
     try { e = ((await res.json()) as { error?: { code?: string; message?: string } }).error; } catch { e = undefined; }

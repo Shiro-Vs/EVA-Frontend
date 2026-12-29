@@ -18,7 +18,7 @@ import { humanDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
 import { buildAttention, type AttentionItem } from "./attention";
 import MonthlyChartCard from "./MonthlyChartCard";
-import { attentionSignature, buildUpcoming, countUnreadAttention, type UpcomingCardItem } from "./upcoming";
+import { attentionSignature, buildUpcoming, countUnreadAttention, pickUpcoming, type UpcomingCardItem } from "./upcoming";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -55,14 +55,15 @@ export default function DashboardScreen() {
   const today = todayLocalIso();
   const currentMonth = today.slice(0, 7);
 
-  const summary = useAsync(() => api.summary(), []);
-  const dash = useAsync(() => api.dashboard(), []);
-  const monthly = useAsync(() => api.monthly({ month: currentMonth }).catch(() => null), [currentMonth]);
-  const todayOps = useAsync(() => api.operations({ from: today, to: today, limit: 100 }).catch(() => null), [today]);
-  const goalsOv = useAsync(() => api.goalsOverview().catch(() => null), []);
+  const summary = useAsync(() => api.summary(), [], { cached: true });
+  const dash = useAsync(() => api.dashboard(), [], { cached: true });
+  const monthly = useAsync(() => api.monthly({ month: currentMonth }).catch(() => null), [currentMonth], { cached: true });
+  const todayOps = useAsync(() => api.operations({ from: today, to: today, limit: 100 }).catch(() => null), [today], { cached: true });
+  const goalsOv = useAsync(() => api.goalsOverview().catch(() => null), [], { cached: true });
 
   const [flowMode, setFlowMode] = useState<"month" | "today">("month");
   const [sheet, setSheet] = useState(false);
+  const [upcomingSheet, setUpcomingSheet] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [tipRefreshKey, setTipRefreshKey] = useState(0);
@@ -113,6 +114,12 @@ export default function DashboardScreen() {
   );
   const unreadCount = useMemo(() => countUnreadAttention(attention, seenSigs), [attention, seenSigs]);
   const upcoming = useMemo(() => buildUpcoming(cards, today, 14), [cards, today]);
+
+  const upcomingShown = useMemo(() => pickUpcoming(upcoming), [upcoming]);
+  const upcomingGroups = [
+    { title: "Vencidos", items: upcoming.filter((x) => x.days < 0) },
+    { title: "Próximos 14 días", items: upcoming.filter((x) => x.days >= 0) },
+  ].filter((g) => g.items.length > 0);
 
   const openNotifications = () => {
     // Recuerda cuáles eran nuevas al abrir para destacarlas en el menú, y limpia de inmediato el punto rojo.
@@ -172,7 +179,7 @@ export default function DashboardScreen() {
       </SafeAreaView>
     );
   }
-  if (!s || summary.error) {
+  if (!s) {
     return (
       <SafeAreaView style={{ flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.background }}>
         <ErrorBox message={summary.error ?? "No se pudo cargar el inicio."} onRetry={reload} />
@@ -271,6 +278,9 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* Si no se pudo actualizar, se conserva lo que ya se veía y se avisa. */}
+        {summary.error && <ErrorBox message={`No se pudo actualizar: ${summary.error}`} onRetry={reload} />}
+
         {/* Saldo total, línea de crédito disponible y flujo del mes (tarjeta editorial sin borde) */}
         <EditorialHeaderCard style={{ gap: 10 }}>
           <View style={{ gap: 2 }}>
@@ -363,12 +373,15 @@ export default function DashboardScreen() {
           />
         )}
 
-        {/* Próximos vencimientos: lista limpia sin bordes ni cajas */}
+        {/* Próximos vencimientos: los más urgentes; el resto, en «Ver todos» */}
         {upcoming.length > 0 && (
           <View style={{ gap: 4 }}>
-            <SectionTitle title="Próximos vencimientos" />
+            <SectionTitle
+              title="Próximos vencimientos"
+              action={upcoming.length > upcomingShown.length ? <SeeAll label={`Ver todos (${upcoming.length})`} onPress={() => setUpcomingSheet(true)} /> : undefined}
+            />
             <View>
-              {upcoming.map((item, i) => (
+              {upcomingShown.map((item, i) => (
                 <UpcomingRow key={item.id} item={item} first={i === 0} hidden={hidden} onPress={() => go(item.route)} />
               ))}
             </View>
@@ -466,6 +479,19 @@ export default function DashboardScreen() {
           )}
         </View>
       </ScrollView>
+
+      <BottomSheet visible={upcomingSheet} onClose={() => setUpcomingSheet(false)} title="Vencimientos" maxHeight={0.8}>
+        <View style={{ gap: 16, paddingHorizontal: 4, paddingBottom: 8 }}>
+          {upcomingGroups.map((g) => (
+            <View key={g.title}>
+              <SectionTitle title={`${g.title} (${g.items.length})`} />
+              {g.items.map((item, i) => (
+                <UpcomingRow key={item.id} item={item} first={i === 0} hidden={hidden} onPress={() => { setUpcomingSheet(false); go(item.route); }} />
+              ))}
+            </View>
+          ))}
+        </View>
+      </BottomSheet>
 
       {/* Menú de notificaciones (al abrirse marca todo como visto y apaga el punto rojo) */}
       <BottomSheet visible={sheet} onClose={() => setSheet(false)} title={attention.length ? `Notificaciones (${attention.length})` : "Notificaciones"} maxHeight={0.75}>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, TextInput, TouchableOpacity, View } from "react-native";
 import { api, errorMessage } from "../../api/client";
 import type { AccountType, Preview } from "../../api/types";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -46,23 +46,32 @@ export function Choice<T extends string>({ label, options, value, onChange, sele
 
 /** Cuentas activas para elegir. Preselecciona la predeterminada. */
 export function AccountPicker({ label = "Cuenta", value, onChange, exclude, excludeTypes }: { label?: string; value: string | null; onChange: (id: string) => void; exclude?: string | null; excludeTypes?: AccountType[] }) {
-  const accounts = useAsync(() => api.accounts(), []);
+  const accounts = useAsync(() => api.accounts(), [], { cached: true });
   const list = (accounts.data ?? []).filter((a) => a.status === "active" && a.id !== exclude && !(excludeTypes && excludeTypes.includes(a.type)));
   const valid = !!value && list.some((a) => a.id === value);
+  const autoPicked = useRef<string | null>(null); // elegida por la app a partir de la lista guardada, no por la persona
   useEffect(() => {
     if (!accounts.data) return;
-    if (!valid && list.length) onChange((list.find((a) => a.isDefault) ?? list[0]!).id);
+    const suggested = (list.find((a) => a.isDefault) ?? list[0])?.id;
+    if (accounts.stale) {
+      // La lista guardada puede no tener una cuenta recién creada: propone una, pero nunca cambia la que ya venía elegida.
+      if (!value && suggested) { autoPicked.current = suggested; onChange(suggested); }
+      return;
+    }
+    const replaceable = !valid || autoPicked.current === value;
+    autoPicked.current = null;
+    if (replaceable && suggested && suggested !== value) onChange(suggested);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [valid, list.length, accounts.data]);
-  if (accounts.loading && !accounts.data) return <Loading />;
+  }, [valid, list.length, accounts.data, accounts.stale]);
+  if ((accounts.loading && !accounts.data) || (accounts.stale && !!value && !valid)) return <Loading />;
   if (accounts.error) return <Notice tone="err">{accounts.error}</Notice>;
   if (list.length === 0) return <Notice tone="warn">{excludeTypes?.includes("credit") ? "Necesitas una cuenta que no sea tarjeta de crédito para registrar un ingreso." : "Primero crea una cuenta desde Inicio."}</Notice>;
-  return <SelectField label={label} options={list.map((a) => ({ id: a.id, label: a.name, hint: formatSoles(a.balance) }))} value={valid ? value : null} onChange={onChange} />;
+  return <SelectField label={label} options={list.map((a) => ({ id: a.id, label: a.name, hint: formatSoles(a.balance) }))} value={valid ? value : null} onChange={(id) => { autoPicked.current = null; onChange(id); }} />;
 }
 
 /** Cuenta opcional (p. ej. la cuenta con la que se suele pagar un servicio): permite elegir «Ninguna». */
 export function OptionalAccountPicker({ label = "Cuenta", value, onChange, inline }: { label?: string; value: string | null; onChange: (id: string | null) => void; inline?: boolean }) {
-  const accounts = useAsync(() => api.accounts(), []);
+  const accounts = useAsync(() => api.accounts(), [], { cached: true });
   const list = (accounts.data ?? []).filter((a) => a.status === "active");
   if (accounts.loading && !accounts.data) return <Loading />;
   if (accounts.error) return <Notice tone="err">{accounts.error}</Notice>;
@@ -76,7 +85,7 @@ export function OptionalAccountPicker({ label = "Cuenta", value, onChange, inlin
 export function ContactPicker({ label = "Persona", value, onChange, optional, clearLabel, placeholder = "Elegir persona…", inline }: {
   label?: string; value: string | null; onChange: (id: string | null) => void; optional?: boolean; clearLabel?: string; placeholder?: string; inline?: boolean;
 }) {
-  const contacts = useAsync(() => api.contacts(), []);
+  const contacts = useAsync(() => api.contacts(), [], { cached: true });
   const people = (contacts.data ?? []).filter((c) => c.status === "active");
   if (contacts.loading && !contacts.data) return <Loading />;
   if (contacts.error) return <Notice tone="err">{contacts.error}</Notice>;
@@ -141,6 +150,32 @@ export function DateField({ label, value, onChange, optional }: { label: string;
 export function MoneyField({ label, value, onChange, optional, placeholder = "Ej. 0.00" }: { label: string; value: string; onChange: (v: string) => void; optional?: boolean; placeholder?: string }) {
   const bad = value.trim() !== "" && !normalizeMoneyInput(value);
   return <Field label={`${label} (S/)${optional ? " · opcional" : ""}`} value={value} onChangeText={onChange} placeholder={placeholder} keyboardType="decimal-pad" error={bad ? "Importe inválido" : undefined} />;
+}
+
+/** Importe protagonista: lo primero y más grande del formulario, con el teclado ya abierto. */
+export function BigMoneyField({ value, onChange, color, autoFocus }: { value: string; onChange: (v: string) => void; color?: string; autoFocus?: boolean }) {
+  const { colors } = useAppTheme();
+  const bad = value.trim() !== "" && !normalizeMoneyInput(value);
+  const ink = color ?? colors.text;
+  return (
+    <View style={{ alignItems: "center", paddingVertical: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, alignSelf: "stretch" }}>
+        <Text style={{ color: colors.textSecondary, fontSize: 24, fontFamily: "AsapSemiBold" }}>S/</Text>
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          autoFocus={autoFocus}
+          placeholder="0.00"
+          placeholderTextColor={colors.muted}
+          keyboardType="decimal-pad"
+          maxLength={12}
+          accessibilityLabel="Importe en soles"
+          style={{ width: Math.max(104, value.length * 25 + 14), flexShrink: 1, textAlign: "center", paddingVertical: 4, paddingHorizontal: 0, outlineWidth: 0, color: ink, fontSize: 44, fontFamily: "AsapBold", fontVariant: ["tabular-nums"], borderBottomWidth: 2, borderBottomColor: bad ? colors.expenseStrong : ink }}
+        />
+      </View>
+      {bad && <Text accessibilityRole="alert" style={{ marginTop: 6, color: colors.expenseStrong, fontSize: 13, fontFamily: "Asap" }}>Importe inválido. Ejemplo: 25.50</Text>}
+    </View>
+  );
 }
 
 export function ReasonField({ value, onChange, label = "Motivo" }: { value: string; onChange: (v: string) => void; label?: string }) {
@@ -319,7 +354,7 @@ export function CategoryPicker({
   kind?: "income" | "expense";
 }) {
   const { colors } = useAppTheme();
-  const cats = useAsync(() => api.categories("active"), []);
+  const cats = useAsync(() => api.categories("active"), [], { cached: true });
   if (cats.loading && !cats.data) return <Loading />;
   if (cats.error) return <Notice tone="err">{cats.error}</Notice>;
   const matchesKind = (cKind?: string) => !kind || !cKind || cKind === "both" || cKind === kind;

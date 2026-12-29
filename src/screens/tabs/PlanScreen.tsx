@@ -23,11 +23,11 @@ export default function PlanScreen() {
   const [tab, setTab] = useState<PlanTab>("budgets");
   const [refreshing, setRefreshing] = useState(false);
 
-  const budgets = useAsync(() => api.budgets(undefined, "active"), []);
-  const goals = useAsync(() => api.goals("active"), []);
-  const overview = useAsync(() => api.goalsOverview(), []);
-  const pending = useAsync(() => api.recurringPending(14), []);
-  const templates = useAsync(() => api.recurringTemplates("active"), []);
+  const budgets = useAsync(() => api.budgets(undefined, "active"), [], { cached: true });
+  const goals = useAsync(() => api.goals("active"), [], { cached: true });
+  const overview = useAsync(() => api.goalsOverview(), [], { cached: true });
+  const pending = useAsync(() => api.recurringPending(14), [], { cached: true });
+  const templates = useAsync(() => api.recurringTemplates("active"), [], { cached: true });
   const skip = useSubmit(async (_k: string, o: Occurrence) => api.skipOccurrence(o.id));
 
   const reload = useCallback(() => {

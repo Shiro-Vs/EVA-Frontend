@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { _cacheReset, cacheClear, cacheRead, cacheWrite } from "../cache";
 import { connectivity } from "../connectivity";
-import { request, session } from "../http";
+import { fromCache, request, session } from "../http";
 
 jest.mock("@react-native-async-storage/async-storage", () => {
   const mem = new Map<string, string>();
@@ -127,5 +127,132 @@ describe("Sin conexión solo se consulta (RN-OF01…OF05)", () => {
     connectivity.setOffline("2026-10-25T09:00:00.000Z");
     connectivity.setOffline("2026-10-25T11:00:00.000Z");
     expect(connectivity.get().dataAt).toBe("2026-10-25T09:00:00.000Z");
+  });
+});
+
+describe("Mostrar lo guardado al instante", () => {
+  const ok = (body: unknown) => fetchMock.mockResolvedValueOnce(reply(200, body));
+
+  it("responde con lo guardado sin tocar la red ni marcar «sin conexión»", async () => {
+    ok({ items: [1] });
+    await request("GET", "/accounts");
+    await flush();
+    fetchMock.mockClear();
+    const hit = await fromCache(async () => (await request<{ items: number[] }>("GET", "/accounts")).data.items);
+    expect(hit).toEqual({ data: [1] });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(connectivity.get().offline).toBe(false);
+  });
+
+  it("si no estaba guardado devuelve null, aunque la carga tape el error con un valor vacío", async () => {
+    expect(await fromCache(() => request("GET", "/nada").catch(() => null))).toBeNull();
+    expect(await fromCache(async () => "sin peticiones")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("una petición normal hecha a la vez sí va a la red", async () => {
+    ok({ n: 1 });
+    await request("GET", "/x");
+    await flush();
+    ok({ n: 2 });
+    const probe = fromCache(() => request("GET", "/x"));
+    expect((await request("GET", "/x")).data).toEqual({ n: 2 });
+    expect((await probe)!.data).toMatchObject({ data: { n: 1 } });
+  });
+
+  it("una respuesta que llega después de cerrar sesión no queda guardada para el siguiente usuario", async () => {
+    let answer!: (r: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    const late = request("GET", "/summary");
+    await flush();
+    await session.setToken(null);
+    await session.setToken("tok-b");
+    answer(reply(200, { balance: "de otra persona" }));
+    await late;
+    await flush();
+    expect(await cacheRead("/summary")).toBeNull();
+  });
+
+  it("varias lecturas guardadas a la vez se borran todas al cerrar sesión", async () => {
+    _cacheReset();
+    await Promise.all(["/a", "/b", "/c"].map((k) => cacheWrite(k, { at: "2026-10-25T00:00:00.000Z", data: k })));
+    await session.setToken(null);
+    for (const k of ["/a", "/b", "/c"]) expect(await cacheRead(k)).toBeNull();
+  });
+});
+
+describe("Tiempo máximo de espera", () => {
+  const hang = () => fetchMock.mockReturnValueOnce(new Promise(() => {}));
+
+  it("una lectura que no responde muestra lo guardado y dice que el servidor tarda", async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, { n: 1 }));
+    await request("GET", "/me");
+    await flush();
+    hang();
+    const r = await request("GET", "/me", { timeoutMs: 20 });
+    expect(r.data).toEqual({ n: 1 });
+    expect(connectivity.get()).toMatchObject({ offline: true, slow: true });
+  });
+
+  it("sin nada guardado, avisa en vez de esperar para siempre y cancela la petición", async () => {
+    hang();
+    await expect(request("GET", "/me", { timeoutMs: 20 })).rejects.toMatchObject({ code: "TIMEOUT" });
+    expect((fetchMock.mock.calls[0] as [string, { signal: AbortSignal }])[1].signal.aborted).toBe(true);
+  });
+
+  it("al registrar no afirma que se guardó; solo promete no duplicar si hay clave", async () => {
+    hang();
+    const keyed = await request("POST", "/operations", { body: {}, idempotencyKey: "k-12345678", timeoutMs: 20 }).catch((e) => e);
+    expect(keyed.message).toContain("no se duplicará");
+    hang();
+    const plain = await request("POST", "/contacts", { body: {}, timeoutMs: 20 }).catch((e) => e);
+    expect(plain.message).toContain("Revisa si el cambio se guardó");
+  });
+});
+
+describe("Tras registrar algo, lo guardado antes no se enseña como actual", () => {
+  const read = () => request("GET", "/summary");
+  const seed = async () => { fetchMock.mockResolvedValueOnce(reply(200, { n: 1 })); await read(); await flush(); await new Promise((r) => setTimeout(r, 3)); };
+  const write = (path = "/operations") => request("POST", path, { body: {}, idempotencyKey: "k-12345678", timeoutMs: 20 });
+
+  it("un movimiento registrado invalida lo anterior, también tras cerrar y abrir la app", async () => {
+    await seed();
+    expect(await fromCache(read)).not.toBeNull();
+    fetchMock.mockResolvedValueOnce(reply(201, {}));
+    await write();
+    expect(await fromCache(read)).toBeNull();
+    _cacheReset(); // como si la app se abriera de nuevo
+    expect(await fromCache(read)).toBeNull();
+  });
+
+  it("si el envío no respondió, también: pudo haberse guardado", async () => {
+    await seed();
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    await write().catch(() => {});
+    expect(await fromCache(read)).toBeNull();
+  });
+
+  it("una lectura pedida antes del registro y recibida después nace atrasada", async () => {
+    let answer!: (r: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    const early = read();
+    await new Promise((r) => setTimeout(r, 3));
+    fetchMock.mockResolvedValueOnce(reply(201, {}));
+    await write();
+    answer(reply(200, { n: "anterior" }));
+    await early;
+    await flush();
+    expect(await fromCache(read)).toBeNull();
+  });
+
+  it("sin conexión se sigue pudiendo consultar, y las vistas previas no invalidan nada", async () => {
+    await seed();
+    fetchMock.mockResolvedValueOnce(reply(200, {}));
+    await write("/loans/preview");
+    expect(await fromCache(read)).not.toBeNull();
+    fetchMock.mockResolvedValueOnce(reply(201, {}));
+    await write();
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    expect((await read()).data).toEqual({ n: 1 });
   });
 });

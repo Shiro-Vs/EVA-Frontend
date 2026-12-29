@@ -113,6 +113,17 @@ export function buildUpcoming(cards: Card[], today: string, maxDays = 14): Upcom
   return out.sort((a, b) => a.days - b.days || a.title.localeCompare(b.title));
 }
 
+/**
+ * Los pocos que caben en Inicio. Si hay vencidos y próximos, se reparte el espacio: con muchos atrasados, lo que vence mañana
+ * no debe quedar escondido. Conserva el orden de urgencia.
+ */
+export function pickUpcoming(items: UpcomingCardItem[], max = 4): UpcomingCardItem[] {
+  const overdue = items.filter((x) => x.days < 0);
+  const next = items.filter((x) => x.days >= 0);
+  const nextShown = Math.min(next.length, Math.max(Math.floor(max / 2), max - overdue.length));
+  return [...overdue.slice(0, max - nextShown), ...next.slice(0, nextShown)];
+}
+
 /** Firma estable de una notificación: si cambia su urgencia o contenido vuelve a marcarse como no vista. */
 export const attentionSignature = (a: AttentionItem): string => `${a.id}|${a.tone}|${a.title}|${a.text ?? ""}`;
 

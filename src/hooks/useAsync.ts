@@ -1,32 +1,40 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "../api/client";
 import { useConnectivity } from "../api/connectivity";
-import { newKey } from "../api/http";
+import { fromCache, newKey } from "../api/http";
+import { updating } from "../api/updating";
 
 const RECONNECT_COOLDOWN_MS = 10_000;
 
-/** Carga datos al montar y cuando cambian las dependencias; permite recargar a mano. */
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
+/**
+ * Carga datos al montar y cuando cambian las dependencias; permite recargar a mano. Solo cuenta la ÚLTIMA carga pedida: una
+ * respuesta atrasada (p. ej. la del mes anterior) se descarta.
+ * Con `cached` muestra al instante lo último guardado y lo reemplaza al llegar lo nuevo. Es para pantallas de consulta y listas
+ * de opciones; no usarlo donde se edita con versión (If-Match) ni en cargas que encadenan peticiones.
+ */
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = [], { cached = false }: { cached?: boolean } = {}) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const alive = useRef(true);
+  const [stale, setStale] = useState(false); // lo que se ve es lo guardado; lo nuevo aún no llega
+  const seq = useRef(0); // número de la carga vigente; al desmontar o cambiar de dependencias, las anteriores dejan de valer
   const fnRef = useRef(fn);
   fnRef.current = fn;
 
   const lastLoad = useRef(0);
   const hasData = useRef(false);
   const reload = useCallback(async () => {
+    const mine = ++seq.current;
     lastLoad.current = Date.now();
     // Solo la primera carga muestra «cargando»; al recargar con datos ya en pantalla se refresca en silencio (evita el parpadeo).
     if (!hasData.current) setLoading(true);
     try {
       const r = await fnRef.current();
-      if (alive.current) { hasData.current = true; setData(r); setError(null); }
+      if (mine === seq.current) { hasData.current = true; setData(r); setStale(false); setError(null); }
     } catch (e) {
-      if (alive.current) setError(errorMessage(e));
+      if (mine === seq.current) setError(errorMessage(e));
     } finally {
-      if (alive.current) setLoading(false);
+      if (mine === seq.current) setLoading(false);
     }
   }, []);
 
@@ -40,13 +48,26 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   }, [offline, reload]);
 
   useEffect(() => {
-    alive.current = true;
-    void reload();
-    return () => { alive.current = false; };
+    setError(null);
+    let settled = false;
+    let stopUpdating: (() => void) | undefined;
+    void reload().finally(() => { settled = true; stopUpdating?.(); });
+    const mine = seq.current;
+    if (cached) {
+      void fromCache(fnRef.current).then((hit) => {
+        if (!hit || settled || mine !== seq.current) return; // ya llegó lo nuevo o se pidió otra cosa
+        hasData.current = true;
+        setData(hit.data);
+        setStale(true);
+        setLoading(false);
+        stopUpdating = updating.start();
+      });
+    }
+    return () => { seq.current++; stopUpdating?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  return { data, error, loading, reload, setData };
+  return { data, error, loading, stale, reload, setData };
 }
 
 /**
