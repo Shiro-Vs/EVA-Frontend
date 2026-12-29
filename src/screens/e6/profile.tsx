@@ -147,7 +147,7 @@ export function ProfileSettingsScreen() {
             </View>
           )}
           <View style={{ position: "absolute", right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.card }}>
-            <Ionicons name="camera-outline" size={16} color={colors.onPrimary} />
+            <Ionicons name="camera-outline" size={16} color={colors.onPrimaryTint} />
           </View>
         </TouchableOpacity>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>

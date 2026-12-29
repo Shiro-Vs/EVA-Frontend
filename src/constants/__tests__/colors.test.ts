@@ -1,4 +1,6 @@
 import { PALETTE_INFO, Palettes, type PaletteId } from "../Colors";
+import { CATEGORY_COLORS } from "../categories";
+import { adaptColor, hexToOklch, muteColor } from "../../utils/color";
 
 // Guardia de accesibilidad: la paleta no puede volver a bajar de estos mínimos (WCAG 2.x y APCA).
 const hex = (s: string) => [0, 2, 4].map((i) => parseInt(s.slice(1 + i, 3 + i), 16));
@@ -13,6 +15,12 @@ const apca = (t: string, b: string) => {
   return s > -0.1 ? 0 : Math.abs((s + 0.027) * 100);
 };
 
+/** Distancia perceptual (OKLab): ~0.02 apenas se nota. */
+const distance = (a: string, b: string) => {
+  const [p, q] = [hexToOklch(a), hexToOklch(b)];
+  return Math.hypot(p.l - q.l, p.c * Math.cos(p.h) - q.c * Math.cos(q.h), p.c * Math.sin(p.h) - q.c * Math.sin(q.h));
+};
+
 type Theme = (typeof Palettes)["slate"]["light"];
 const themes: Array<[string, Theme, number]> = (Object.keys(Palettes) as PaletteId[]).flatMap((id) => [
   [`${PALETTE_INFO[id].label} · claro`, Palettes[id].light, 60] as [string, Theme, number],
@@ -20,15 +28,15 @@ const themes: Array<[string, Theme, number]> = (Object.keys(Palettes) as Palette
 ]);
 
 describe.each(themes)("Contraste: %s", (_name, c, minLc) => {
-  const surfaces = [c.background, c.card];
+  const surfaces = [c.background, c.card, c.elevated];
   const textTokens: Array<keyof Theme> = ["text", "textSecondary", "muted", "primary", "incomeStrong", "expenseStrong", "warningStrong", "accentStrong"];
 
-  it.each(textTokens)("el texto «%s» cumple 4.5:1 sobre fondo y tarjeta", (tk) => {
+  it.each(textTokens)("el texto «%s» cumple 4.5:1 sobre fondo, tarjeta y superficie elevada", (tk) => {
     for (const s of surfaces) expect(wcag(c[tk] as string, s)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(textTokens)("el texto «%s» cumple APCA mínimo sobre fondo y tarjeta", (tk) => {
-    for (const s of surfaces) expect(apca(c[tk] as string, s)).toBeGreaterThanOrEqual(minLc);
+    for (const s of [c.background, c.card]) expect(apca(c[tk] as string, s)).toBeGreaterThanOrEqual(minLc);
   });
 
   it("los rellenos e íconos (income, expense, warning) cumplen 3:1 sobre tarjeta y fondo", () => {
@@ -49,7 +57,40 @@ describe.each(themes)("Contraste: %s", (_name, c, minLc) => {
   it("los íconos de la barra y los bordes fuertes cumplen 3:1", () => {
     expect(wcag(c.tabIconDefault, c.card)).toBeGreaterThanOrEqual(3);
     expect(wcag(c.tabIconSelected, c.card)).toBeGreaterThanOrEqual(3);
-    expect(wcag(c.borderStrong, c.background)).toBeGreaterThanOrEqual(3);
+    for (const s of surfaces) expect(wcag(c.borderStrong, s)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("el borde decorativo no desaparece sobre tarjeta ni superficie elevada", () => {
+    expect(wcag(c.border, c.card)).toBeGreaterThanOrEqual(1.2);
+    expect(wcag(c.border, c.elevated)).toBeGreaterThanOrEqual(1.2);
+  });
+
+  it("las etiquetas (texto sobre su propio tinte al 6 %) cumplen 4.5:1", () => {
+    for (const k of ["primary", "incomeStrong", "warningStrong", "expenseStrong"] as const) for (const s of [c.background, c.card]) {
+      const [t, b] = [hex(c[k]), hex(s)];
+      const chip = "#" + t.map((v, i) => Math.round(v * (16 / 255) + b[i]! * (1 - 16 / 255)).toString(16).padStart(2, "0")).join("");
+      expect(wcag(c[k], chip)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("los colores de gráfico se ven, se distinguen entre sí y no repiten los semánticos", () => {
+    expect(c.chart).toHaveLength(5);
+    c.chart.forEach((x, i) => {
+      for (const s of [c.background, c.card]) expect(wcag(x, s)).toBeGreaterThanOrEqual(3);
+      for (const y of c.chart.slice(i + 1)) expect(distance(x, y)).toBeGreaterThanOrEqual(0.08);
+      // El primero es la marca y el último el neutro de «Otros».
+      if (i > 0 && i < 4) for (const k of ["income", "expense", "warning", "incomeStrong", "expenseStrong", "warningStrong"] as const) expect(distance(x, c[k])).toBeGreaterThanOrEqual(0.08);
+    });
+  });
+
+  it("los 28 colores de categoría y sus subcategorías se ven (3:1) y siguen siendo distintos", () => {
+    const shown = CATEGORY_COLORS.map((x) => adaptColor(x, c));
+    const muted = CATEGORY_COLORS.map((x) => muteColor(x, c));
+    for (const x of [...shown, ...muted]) for (const s of surfaces) expect(wcag(x, s)).toBeGreaterThanOrEqual(3);
+    shown.forEach((x, i) => {
+      for (const y of shown.slice(i + 1)) expect(distance(x, y)).toBeGreaterThanOrEqual(0.015);
+      expect(muted[i]).not.toBe(x);
+    });
   });
 
   it("los íconos de aviso se distinguen de su fondo (3:1)", () => {

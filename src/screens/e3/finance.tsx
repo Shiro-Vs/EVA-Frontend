@@ -14,13 +14,13 @@ import {
   CATEGORY_KIND_OPTIONS,
   categoryKindLabel,
   resolveCategoryVisual,
-  softenCategoryColor,
 } from "../../constants/categories";
 import { useDialog } from "../../context/DialogContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { useHorizontalSwipe } from "../../hooks/useHorizontalSwipe";
+import { adaptColor, muteColor } from "../../utils/color";
 import { humanDate } from "../../utils/dates";
 import { clearDismissedUncategorized, dismissUncategorized, getDismissedUncategorized, undismissUncategorized } from "../../utils/dismissedUncategorized";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
@@ -332,8 +332,8 @@ export function CategoriesScreen() {
 
   const formParent = form?.parentId ? activeRoots.find((r) => r.id === form.parentId) ?? allRoots.find((r) => r.id === form.parentId) : null;
   const formPreviewColor = form?.parentId
-    ? softenCategoryColor(formParent?.color ?? colors.primary)
-    : (form?.color ?? colors.primary);
+    ? muteColor(formParent?.color ?? colors.primary, colors)
+    : adaptColor(form?.color ?? colors.primary, colors);
   const colorRow1 = CATEGORY_COLORS.slice(0, 14);
   const colorRow2 = CATEGORY_COLORS.slice(14);
 
@@ -370,7 +370,7 @@ export function CategoriesScreen() {
                 backgroundColor: on ? colors.primarySurface : "transparent",
               }}
             >
-              <Text style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13.5, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
+              <Text style={{ color: on ? colors.onPrimary : colors.textSecondary, fontSize: 13.5, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
                 {t.label}
               </Text>
             </TouchableOpacity>
@@ -417,9 +417,9 @@ export function CategoriesScreen() {
             {displayedActive.map((c, idx) => {
               const kids = c.children ?? [];
               const isCollapsed = !!collapsed[c.id];
-              const vis = resolveCategoryVisual(c, null, colors.primary);
+              const vis = resolveCategoryVisual(c, null, colors.primary, colors);
               const kindTag = categoryKindLabel(c.kind);
-              const branchColor = softenCategoryColor(vis.color, 0.55);
+              const branchColor = muteColor(vis.color, colors);
               const isGrabbed = drag?.type === "root" && drag.id === c.id;
 
               return (
@@ -501,7 +501,7 @@ export function CategoriesScreen() {
                     <View style={{ marginTop: 6 }}>
                       {kids.map((k, ki) => {
                         const last = ki === kids.length - 1;
-                        const kVis = resolveCategoryVisual(k, c, colors.primary);
+                        const kVis = resolveCategoryVisual(k, c, colors.primary, colors);
                         const kGrabbed = drag?.type === "child" && drag.id === k.id;
                         return (
                           <View
@@ -572,7 +572,7 @@ export function CategoriesScreen() {
       ) : (
         <View>
           {archivedItems.map(({ cat: c, parent }, i) => {
-            const vis = resolveCategoryVisual(c, parent, colors.primary);
+            const vis = resolveCategoryVisual(c, parent, colors.primary, colors);
             return (
               <View
                 key={c.id}
@@ -688,14 +688,14 @@ export function CategoriesScreen() {
                       backgroundColor: form.parentId === null ? colors.primarySurface : colors.card,
                     }}
                   >
-                    <Ionicons name="folder-outline" size={15} color={form.parentId === null ? colors.primary : colors.textSecondary} />
-                    <Text style={{ color: form.parentId === null ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: form.parentId === null ? "AsapBold" : "AsapMedium" }}>
+                    <Ionicons name="folder-outline" size={15} color={form.parentId === null ? colors.onPrimary : colors.textSecondary} />
+                    <Text style={{ color: form.parentId === null ? colors.onPrimary : colors.textSecondary, fontSize: 13, fontFamily: form.parentId === null ? "AsapBold" : "AsapMedium" }}>
                       Principal
                     </Text>
                   </TouchableOpacity>
                   {activeRoots.map((c) => {
                     const active = form.parentId === c.id;
-                    const cVis = resolveCategoryVisual(c, null, colors.primary);
+                    const cVis = resolveCategoryVisual(c, null, colors.primary, colors);
                     return (
                       <TouchableOpacity
                         key={c.id}
@@ -747,7 +747,7 @@ export function CategoriesScreen() {
                           backgroundColor: active ? colors.primarySurface : colors.card,
                         }}
                       >
-                        <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 13.5, fontFamily: active ? "AsapBold" : "AsapMedium" }}>
+                        <Text style={{ color: active ? colors.onPrimary : colors.textSecondary, fontSize: 13.5, fontFamily: active ? "AsapBold" : "AsapMedium" }}>
                           {opt.label}
                         </Text>
                       </TouchableOpacity>
@@ -785,14 +785,14 @@ export function CategoriesScreen() {
                                 width: 32,
                                 height: 32,
                                 borderRadius: 16,
-                                backgroundColor: hex,
+                                backgroundColor: adaptColor(hex, colors),
                                 alignItems: "center",
                                 justifyContent: "center",
                                 borderWidth: selected ? 2.5 : 0,
                                 borderColor: colors.text,
                               }}
                             >
-                              {selected && <Ionicons name="checkmark" size={15} color="#FFFFFF" />}
+                              {selected && <Ionicons name="checkmark" size={15} color={colors.elevated} />}
                             </TouchableOpacity>
                           );
                         })}

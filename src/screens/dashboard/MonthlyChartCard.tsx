@@ -44,10 +44,7 @@ export default function MonthlyChartCard({
   const { colors } = useAppTheme();
   const [tab, setTab] = useState<"categories" | "balance">("categories");
 
-  const palette = useMemo(
-    () => [colors.primary, colors.incomeStrong, colors.warningStrong, colors.sections.services.ink, colors.muted],
-    [colors],
-  );
+  const palette = colors.chart;
 
   const slices = useMemo<Slice[]>(() => {
     const valid = [...byCategory]

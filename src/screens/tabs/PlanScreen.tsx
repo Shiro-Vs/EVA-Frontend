@@ -113,8 +113,8 @@ export default function PlanScreen() {
                 {t.label}
               </Text>
               {t.badge ? (
-                <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: "center", justifyContent: "center", backgroundColor: colors.warningStrong }}>
-                  <Text style={{ color: "#fff", fontSize: 10.5, fontFamily: "AsapBold" }}>{t.badge}</Text>
+                <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: "center", justifyContent: "center", backgroundColor: colors.warningSurface }}>
+                  <Text style={{ color: colors.onWarning, fontSize: 10.5, fontFamily: "AsapBold" }}>{t.badge}</Text>
                 </View>
               ) : null}
             </TouchableOpacity>

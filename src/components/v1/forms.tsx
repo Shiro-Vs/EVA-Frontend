@@ -328,11 +328,11 @@ export function CategoryPicker({
     const kids = c.children ?? [];
     const selectedHere = c.id === value || kids.some((k) => k.id === value);
     if (!matchesKind(c.kind) && !selectedHere) continue;
-    const pVis = resolveCategoryVisual(c, null, colors.primary);
+    const pVis = resolveCategoryVisual(c, null, colors.primary, colors);
     opts.push({ id: c.id, label: c.name, icon: pVis.icon, color: pVis.color });
     for (const k of kids) {
       if (!matchesKind(k.kind) && k.id !== value) continue;
-      const kVis = resolveCategoryVisual(k, c, colors.primary);
+      const kVis = resolveCategoryVisual(k, c, colors.primary, colors);
       opts.push({ id: k.id, label: k.name, hint: c.name, icon: kVis.icon, color: kVis.color, indent: true });
     }
   }

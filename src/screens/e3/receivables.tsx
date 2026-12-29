@@ -73,7 +73,7 @@ function ReminderChips({
             >
               <Text
                 style={{
-                  color: active ? colors.primary : colors.textSecondary,
+                  color: active ? colors.onPrimary : colors.textSecondary,
                   fontSize: 12.5,
                   fontFamily: active ? "AsapSemiBold" : "AsapRegular",
                 }}

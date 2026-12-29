@@ -11,7 +11,7 @@ Guía de referencia para aplicar los tokens de color de forma consistente en tod
 El sistema de color separa **neutros**, **marca/secciones** y **semánticos** para que las 7 paletas compartan exactamente la misma interfaz (`ThemeColors`) y ninguna pantalla dependa de colores fijos:
 
 1. **Neutros:** `background`, `card`, `elevated`, `border`, `borderStrong`, `text`, `textSecondary`, `muted`. El modo claro se deriva de la misma rampa de matiz que el modo oscuro con claridad invertida.
-2. **Marca, FAB y secciones:** `primary` / `tint`, `primarySurface`, `onPrimary`, `onPrimaryTint`, `onPrimaryMuted`, `fab`, `onFab`, `accent`, `onAccent`, `accentStrong`, y `sections.{home,money,services,people,plan,more}` (`ink` + `tint`) con igual claridad y croma en OKLCH (solo cambia el matiz por sección).
+2. **Marca, FAB y secciones:** `primary` / `tint`, `primarySurface`, `onPrimary`, `onPrimaryTint`, `onPrimaryMuted`, `fab`, `onFab`, `accent`, `onAccent`, `accentStrong`, `chart` (4 categorías + neutro de «Otros») y `sections.{home,money,services,people,plan,more}` (`ink` + `tint`) con igual claridad y croma en OKLCH (solo cambia el matiz por sección).
 3. **Semánticos y alertas:** `income` / `incomeStrong`, `expense` / `expenseStrong`, `warning` / `warningStrong`, superficies de acción (`dangerSurface`, `successSurface`, `warningSurface`, `onWarning`) y el mapa `alert.{success,error,warning,info}` (`bg`, `border`, `icon`).
 
 **Regla general:** `income`/`expense`/`warning` base se usan en íconos, chips y rellenos pequeños (≥ 3:1). Las variantes `Strong` se usan cuando el color va en **texto o montos** (≥ 4.5:1): en modo claro son más oscuros que la base y en modo oscuro son más claros.
@@ -24,14 +24,14 @@ Es la identidad principal de EVA (usada también en `EVA-Web`, el ícono del APK
 
 | Token | Rol | Claro (`slateLight`) | Oscuro (`slateDark`) |
 |---|---|---|---|
-| `text` | Texto principal | `#06141B` | `#CCD0CF` |
+| `text` | Texto principal | `#06141B` | `#E6E9E8` |
 | `textSecondary` | Texto secundario | `#4A5C6A` | `#AEBBC6` |
 | `muted` | Texto apagado / placeholders | `#5A6A7E` | `#9BA8AB` |
 | `background` | Fondo base (nivel 0) | `#F7F9F9` | `#06141B` |
 | `card` | Tarjetas, filas, tab bar (nivel 1) | `#ECEFEF` | `#11212D` |
 | `elevated` | Modales, bottom sheets, menús (nivel 2) | `#FFFFFF` | `#253745` |
-| `border` | Bordes decorativos y separadores | `#CCD0CF` | `#253745` |
-| `borderStrong` | Bordes funcionales (inputs, foco) | `#6F8190` | `#5B7080` |
+| `border` | Bordes decorativos y separadores | `#CCD0CF` | `#364958` |
+| `borderStrong` | Bordes funcionales (inputs, foco) | `#6F8190` | `#6C8191` |
 | `primary` / `tint` | Acento de marca (links, íconos, selección) | `#0369B2` | `#68BCFB` |
 | `primarySurface` | Relleno de marca (botones, tarjetas) | `#1A6FB5` | `#14568C` |
 | `onPrimary` | Texto/ícono sobre `primarySurface` | `#FFFFFF` | `#FFFFFF` |
@@ -68,14 +68,16 @@ Todas las paletas se construyen ajustando claridad en **OKLCH** (conservando mat
 | # | ID | Nombre | Descripción | Fondo (C / O) | `primary` (C / O) | `primarySurface` (C / O) | `fab` (C / O) | `accent` (C / O) |
 |---|---|---|---|---|---|---|---|---|
 | 1 | `slate` | **Pizarra** *(defecto)* | Grises azulados con azul de marca | `#F7F9F9` / `#06141B` | `#0369B2` / `#68BCFB` | `#1A6FB5` / `#14568C` | `#0369B2` / `#68BCFB` | `#E8A317` / `#FBBF24` |
-| 2 | `violet` | **Violeta** | Violeta profundo con acento naranja | `#FBF9FF` / `#1F0B44` | `#9839DE` / `#D0A4FE` | `#8A2BD0` / `#7A2DC2` | `#F69A36` / `#F69A36` | `#F69A36` / `#F69A36` |
-| 3 | `forest` | **Bosque** | Pino oscuro, salvia y crema natural | `#F6F7F2` / `#0F1F17` | `#305E33` / `#8CC38E` | `#3E5A3F` / `#3E5A3F` | `#3E5A3F` / `#8CC38E` | `#C7CBB8` / `#C7CBB8` |
-| 4 | `espresso` | **Espresso** | Cacao cálido, caramelo y arena | `#FAF7F2` / `#1A120E` | `#74461A` / `#DDA271` | `#6B4A2E` / `#6B4A2E` | `#6B4A2E` / `#DDA271` | `#C8A37E` / `#D5C4AE` |
-| 5 | `amethyst` | **Amatista** | Índigo nocturno y lavanda suave | `#F8F7FC` / `#0E0B1D` | `#5A3B8C` / `#BB9DF8` | `#5A3B8C` / `#5A3B8C` | `#5A3B8C` / `#BB9DF8` | `#C9C2E3` / `#C9C2E3` |
-| 6 | `mauve` | **Malva** | Grafito ciruela minimalista y sereno | `#F8F6FA` / `#17151C` | `#6F5D7E` / `#BEA9D1` | `#45404F` / `#564E63` | `#45404F` / `#BEA9D1` | `#C5BDCE` / `#CFC8D8` |
-| 7 | `glacier` | **Glaciar** | Niebla menta con acento rosa pastel | `#F1F7F7` / `#101B1C` | `#276F73` / `#7BBBBF` | `#376C70` / `#2E6266` | `#376C70` / `#F7CBCA` | `#F7CBCA` / `#F7CBCA` |
+| 2 | `violet` | **Violeta** | Violeta vivo con acento naranja | `#FAF8FD` / `#160D23` | `#8134C8` / `#CBA6FD` | `#8134C8` / `#8134C8` | `#F69D3E` / `#F69D3E` | `#F69D3E` / `#F69D3E` |
+| 3 | `forest` | **Bosque** | Verde pino con acento mostaza | `#F6FAF7` / `#0B150F` | `#0E5E44` / `#7DCEAB` | `#0E5E44` / `#1B674C` | `#0E5E44` / `#7DCEAB` | `#DFB956` / `#DFB956` |
+| 4 | `espresso` | **Espresso** | Café tostado con acento miel | `#FDF8F4` / `#18110B` | `#89461F` / `#ECAF80` | `#89461F` / `#89461F` | `#89461F` / `#ECAF80` | `#E8B45E` / `#E8B45E` |
+| 5 | `amethyst` | **Amatista** | Índigo nocturno con acento rosa | `#F8F9FE` / `#101122` | `#4943B6` / `#ACAFFD` | `#4943B6` / `#4943B6` | `#4943B6` / `#ACAFFD` | `#EFA2CD` / `#EFA2CD` |
+| 6 | `mauve` | **Malva** | Ciruela con acento melocotón | `#FCF8FA` / `#181015` | `#863B6D` / `#ECA9D2` | `#863B6D` / `#863B6D` | `#863B6D` / `#ECA9D2` | `#F5B896` / `#F5B896` |
+| 7 | `glacier` | **Glaciar** | Agua glaciar con acento coral | `#F4FBFB` / `#071517` | `#0A6D79` / `#78D5E0` | `#0A6D79` / `#0A6D79` | `#0A6D79` / `#78D5E0` | `#FCACA8` / `#FCACA8` |
 
-> **Sincronización con la web:** `EVA-Web/src/app/globals.css` replica las variables de **Paleta 1 · Pizarra**. Si cambia la paleta por defecto aquí, actualizar también `globals.css`.
+**Receta de las paletas 2 a 7:** neutros del mismo matiz que la marca, marca con croma suficiente para que los botones no parezcan deshabilitados, un acento de otro matiz y colores de sección derivados solo de la marca y del acento.
+
+> **Sincronización con la web:** `EVA-Web/src/app/globals.css` usa **Paleta 1 · Pizarra** adaptada a sus propias superficies (en oscuro cambian la tarjeta y algunos textos). Si cambia la paleta por defecto aquí, actualizar también `globals.css`.
 
 ---
 
@@ -106,7 +108,10 @@ Cada alerta semántica usa 4 piezas: fondo translúcido (`alert.<tipo>.bg`), bor
 ## 6. Reglas de uso por componente
 
 - **Datos financieros:** ingresos con `incomeStrong` (texto) / `income` (ícono); gastos con `expenseStrong` / `expense`. **Regla de daltonismo:** nunca distinguir un monto solo por color — acompañar siempre con signo (`+` / `-`) o ícono direccional.
-- **Categorías y entidades externas:** las categorías del usuario tienen su propia paleta curada de **28 colores** (con tinte suave para subcategorías); las tarjetas bancarias y marcas externas (bancos, servicios) pueden usar sus colores de marca oficiales.
+- **Categorías y entidades externas:** las categorías del usuario tienen su propia paleta curada de **28 colores** (con tono apagado para subcategorías). Se guarda el color elegido, pero al mostrarlo se pasa `colors` a `resolveCategoryVisual` (o se usa `adaptColor`) para que cumpla 3:1 en cada tema; las tarjetas bancarias y marcas externas (bancos, servicios) pueden usar sus colores de marca oficiales.
+- **Gráficos por categoría:** usa `colors.chart`, nunca los semánticos: un gasto no debe salir en el verde de ingresos.
+- **Selección con relleno `primarySurface`:** texto e ícono con `onPrimary`, nunca con `primary`. Sobre relleno `primary` va `onPrimaryTint`.
+- **Texto de ejemplo en campos:** `muted` sin transparencia.
 - **Confirmaciones destructivas:** acción destructiva con `dangerSurface`; el botón seguro/cancelar («Mantener») lleva el énfasis visual.
 - **Separadores y carga:** separadores siempre con `border`; skeletons con base `card` y shimmer `elevated`; spinners con `primary`.
 - **Pantalla de carga:** `LoadingSplash` usa `background` y logo adaptado al tema (claro/oscuro).
@@ -118,6 +123,7 @@ Cada alerta semántica usa 4 piezas: fondo translúcido (`alert.<tipo>.bg`), bor
 ### Mínimos obligatorios (validados por Jest)
 - Texto normal sobre `background`, `card` y `elevated`: contraste **≥ 4.5:1** (WCAG AA).
 - Texto grande y elementos gráficos (íconos, `borderStrong` en inputs): **≥ 3:1**.
+- `border` se distingue de `card` y `elevated` (**≥ 1.2:1**, decorativo).
 - Verificación automática en [`src/constants/__tests__/colors.test.ts`](../src/constants/__tests__/colors.test.ts) para las 7 paletas × 2 modos (14 temas).
 
 ### Qué NO hacer

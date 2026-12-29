@@ -59,7 +59,7 @@ export function EVAInput({ label, error, icon, rightAction, style, onFocus, onBl
         {icon && <View style={{ marginRight: 10, marginTop: multiline ? 2 : 0 }}>{icon}</View>}
         <TextInput
           value={value}
-          placeholderTextColor={`${colors.muted}73`}
+          placeholderTextColor={colors.muted}
           editable={editable}
           multiline={multiline}
           textAlignVertical={multiline ? "top" : "center"}

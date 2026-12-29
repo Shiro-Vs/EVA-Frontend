@@ -86,13 +86,13 @@ export function DailyReportView({
   const catVisualById = useMemo(() => {
     const map = new Map<string, { icon: string; color: string }>();
     for (const r of catsQ.data ?? []) {
-      map.set(r.id, resolveCategoryVisual(r, null, colors.primary));
+      map.set(r.id, resolveCategoryVisual(r, null, colors.primary, colors));
       for (const k of r.children ?? []) {
-        map.set(k.id, resolveCategoryVisual(k, r, colors.primary));
+        map.set(k.id, resolveCategoryVisual(k, r, colors.primary, colors));
       }
     }
     return map;
-  }, [catsQ.data, colors.primary]);
+  }, [catsQ.data, colors]);
 
   const allItems = opsQ.data?.items ?? [];
 
@@ -170,7 +170,7 @@ export function DailyReportView({
   const canNext = date < today;
   const netCmp = cmpMoney(net, "0.00");
   const maxBarCents = weekBars.reduce((m, b) => (b.cents > m ? b.cents : m), 0n);
-  const palette = [colors.primary, colors.incomeStrong, colors.warningStrong, colors.sections.services.ink, colors.muted];
+  const palette = colors.chart;
 
   return (
     <View style={{ gap: 14 }}>

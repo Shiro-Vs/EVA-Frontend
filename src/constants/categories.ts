@@ -1,5 +1,6 @@
 import type { Ionicons } from "@expo/vector-icons";
 import type { Category, CategoryKind } from "../api/types";
+import { adaptColor, muteColor, type Surfaces } from "../utils/color";
 
 export type CategoryIconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -145,16 +146,18 @@ export function softenCategoryColor(hex: string, amount = 0.36): string {
   return `#${toHex(mix(r))}${toHex(mix(g))}${toHex(mix(b))}`;
 }
 
-/** Resuelve ícono y color efectivos de una categoría o subcategoría. */
+/** Resuelve ícono y color efectivos de una categoría o subcategoría. Con `surfaces` (los `colors` del tema) el color se ajusta para verse (>=3:1). */
 export function resolveCategoryVisual(
   cat: Pick<Category, "icon" | "color" | "parentId">,
   parent?: Pick<Category, "icon" | "color"> | null,
   fallbackColor = "#2563EB",
+  surfaces?: Surfaces,
 ): { icon: CategoryIconName; color: string } {
   const isChild = !!cat.parentId;
+  const inherited = parent?.color || fallbackColor;
   const baseColor = isChild
-    ? (cat.color || (parent?.color ? softenCategoryColor(parent.color) : softenCategoryColor(fallbackColor)))
+    ? (cat.color || (surfaces ? muteColor(inherited, surfaces) : softenCategoryColor(inherited)))
     : (cat.color || fallbackColor);
   const icon = (cat.icon || (isChild ? parent?.icon : null) || (isChild ? "pricetag-outline" : "folder-outline")) as CategoryIconName;
-  return { icon, color: baseColor };
+  return { icon, color: surfaces ? adaptColor(baseColor, surfaces) : baseColor };
 }

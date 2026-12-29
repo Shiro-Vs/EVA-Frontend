@@ -135,7 +135,7 @@ export function Button({ title, onPress, variant = "primary", busy, disabled, ic
       hitSlop={h < minTouch ? hitSlopFor(h) : undefined}
       style={{
         height: h, minWidth: small ? 38 : compact ? 44 : 48, paddingHorizontal: small ? 12 : 16, borderRadius: radius.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: busy ? 0.85 : 1,
-        backgroundColor: dim ? `${colors.text}12` : primary ? colors.primarySurface : danger ? colors.dangerSurface : outline ? "transparent" : `${colors.primary}15`,
+        backgroundColor: dim ? `${colors.text}12` : primary ? colors.primarySurface : danger ? colors.dangerSurface : outline ? "transparent" : `${colors.primary}10`,
         ...(dim ? { borderWidth: 1, borderColor: `${colors.text}1F`, borderStyle: "dashed" as const } : outline ? { borderWidth: 1.5, borderColor: variant === "outlineDanger" ? colors.expenseStrong : colors.borderStrong } : {}),
         shadowColor: primary && !dim ? colors.primary : "transparent", shadowOpacity: primary && !dim ? 0.2 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
       }}
@@ -175,7 +175,7 @@ export function Chip({ status, label }: { status: string; label?: string }) {
   const c = CHIPS[status] ?? { text: status, tone: "muted" as const };
   const col = c.tone === "ok" ? colors.incomeStrong : c.tone === "warn" ? colors.warningStrong : c.tone === "err" ? colors.expenseStrong : c.tone === "info" ? colors.primary : colors.textSecondary;
   return (
-    <View style={{ alignSelf: "flex-start", backgroundColor: `${col}15`, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 }}>
+    <View style={{ alignSelf: "flex-start", backgroundColor: `${col}10`, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 }}>
       <Text style={{ color: col, fontSize: 11, fontFamily: "AsapBold", textTransform: "uppercase" }}>{label ?? c.text}</Text>
     </View>
   );
@@ -187,7 +187,7 @@ export function Badge({ text, icon, color, tone }: { text: string; icon?: IconNa
   // `tone` usa los colores semánticos del tema (con contraste verificado); `color` queda para colores de marca (p. ej. el de un servicio).
   const c = tone === "danger" ? colors.expenseStrong : tone === "warn" ? colors.warningStrong : tone === "info" ? colors.primary : tone === "ok" ? colors.incomeStrong : color ?? colors.textSecondary;
   return (
-    <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", backgroundColor: `${c}12`, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, maxWidth: "100%" }}>
+    <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", backgroundColor: `${c}10`, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, maxWidth: "100%" }}>
       {icon && <Ionicons name={icon} size={12} color={c} />}
       <Text style={{ color: c, fontSize: 11, fontFamily: "AsapBold", marginLeft: icon ? 4 : 0, flexShrink: 1 }}>{text}</Text>
     </View>
