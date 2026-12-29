@@ -294,5 +294,37 @@
     "reason": "node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54 (requiere tar@8.x / upgrade mayor de Expo).",
     "addedOn": "2026-12-29",
     "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-hjrx-998g-jwmr",
+    "package": "tar",
+    "severity": "low",
+    "reason": "node-tar no consume los bloques de continuación «sparse» de GNU (diferencia de lectura entre programas). Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54: @expo/cli pide tar ^7.5.2 y el arreglo está en tar@8.x, que exige Node 22 (la CI usa Node 20).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-9pfw-68pj-348w",
+    "package": "tar",
+    "severity": "low",
+    "reason": "node-tar ignora claves PAX con espacio inicial que GNU tar sí acepta (diferencia de nombres). Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54: @expo/cli pide tar ^7.5.2 y el arreglo está en tar@8.x, que exige Node 22 (la CI usa Node 20).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-2h56-6pjq-xv8m",
+    "package": "tar",
+    "severity": "low",
+    "reason": "node-tar falla con cabeceras cuyo checksum tiene 8 dígitos y muestra entradas que otros programas no muestran. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54: @expo/cli pide tar ^7.5.2 y el arreglo está en tar@8.x, que exige Node 22 (la CI usa Node 20).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
+  },
+  {
+    "advisoryId": "GHSA-5vw7-xqq4-x9hg",
+    "package": "tar",
+    "severity": "moderate",
+    "reason": "node-tar: consumo de CPU cuadrático en splitPrefix() al recodificar cabeceras de archivos no confiables. Dependencia transitiva de @expo/cli (expo -> @expo/cli -> tar@7.x); solo se ejecuta en herramientas CLI de Expo en desarrollo/CI, nunca en la app. Sin fix compatible con Expo SDK 54: @expo/cli pide tar ^7.5.2 y el arreglo está en tar@8.x, que exige Node 22 (la CI usa Node 20).",
+    "addedOn": "2026-12-29",
+    "revisitWhen": "Al planificar el upgrade de Expo SDK, o a más tardar el 2027-03-29"
   }
 ]
