@@ -200,6 +200,7 @@ const LABELS: Record<string, string> = {
   periodLabel: "Periodo", totalDebtBefore: "Deuda total antes", totalDebtAfter: "Deuda total después", executedAt: "Ejecutado", applied: "Aplicado", net: "Neto", exemption: "Exención",
   account: "Cuenta", asOf: "A la fecha", registeredBalance: "Saldo en EVA", realBalance: "Saldo real", difference: "Diferencia", review: "Movimientos recientes",
   count: "Cantidad", occurredOn: "Fecha", ruleName: "Regla", action: "Acción", categoryName: "Categoría", priority: "Prioridad",
+  withdrawnCharges: "Cobros adelantados que se retiran (aún no pagados)", contactName: "Persona",
 };
 // Valores técnicos de la API → texto para leer.
 const VALUES: Record<string, string> = {
@@ -355,9 +356,19 @@ export function CategoryPicker({
 }) {
   const { colors } = useAppTheme();
   const cats = useAsync(() => api.categories("active"), [], { cached: true });
+  const matchesKind = (cKind?: string) => !kind || !cKind || cKind === "both" || cKind === kind;
+  const picked = value ? (cats.data ?? []).flatMap((c) => [c, ...(c.children ?? [])]).find((c) => c.id === value) : undefined;
+  const mismatch = !!picked && !matchesKind(picked.kind);
+  // Al pasar de gasto a ingreso (o al revés) se suelta la categoría que ya no sirve; lo que venía guardado solo se avisa.
+  const lastKind = useRef(kind);
+  useEffect(() => {
+    if (lastKind.current === kind) return;
+    lastKind.current = kind;
+    if (mismatch) onChange(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
   if (cats.loading && !cats.data) return <Loading />;
   if (cats.error) return <Notice tone="err">{cats.error}</Notice>;
-  const matchesKind = (cKind?: string) => !kind || !cKind || cKind === "both" || cKind === kind;
   const opts: SelectOption<string>[] = [];
   for (const c of cats.data ?? []) {
     const kids = c.children ?? [];
@@ -372,15 +383,18 @@ export function CategoryPicker({
     }
   }
   return (
-    <SelectField
-      label={label}
-      value={value}
-      onChange={(v) => onChange(v)}
-      placeholder="Sin categoría"
-      clearLabel={allowNone ? "Sin categoría" : undefined}
-      onClear={allowNone ? () => onChange(null) : undefined}
-      inline={inline}
-      options={opts}
-    />
+    <>
+      <SelectField
+        label={label}
+        value={value}
+        onChange={(v) => onChange(v)}
+        placeholder="Sin categoría"
+        clearLabel={allowNone ? "Sin categoría" : undefined}
+        onClear={allowNone ? () => onChange(null) : undefined}
+        inline={inline}
+        options={opts}
+      />
+      {mismatch && <Notice tone="warn">«{picked!.name}» es solo de {picked!.kind === "income" ? "ingresos" : "gastos"}: elige otra.</Notice>}
+    </>
   );
 }

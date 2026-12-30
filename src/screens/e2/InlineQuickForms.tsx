@@ -9,7 +9,7 @@ import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
-import { cmpMoney, formatSoles, normalizeMoneyInput, suggestAllocation } from "../../utils/money";
+import { cmpMoney, collectable, formatSoles, normalizeMoneyInput, suggestAllocation } from "../../utils/money";
 import { getAdjustedColor, ServiceIcon } from "../../utils/serviceIcons";
 import { notifySaved, operationIdOf } from "../../utils/saved";
 
@@ -409,12 +409,13 @@ export function InlineContactReceipt({ onDone }: { onDone: () => void }) {
 
   const people = useMemo(() => {
     const active = (contactsQ.data ?? []).filter((c) => c.status === "active");
-    return [...active].sort((a, b) => cmpMoney(b.totals.pending, a.totals.pending) || a.name.localeCompare(b.name));
+    return [...active].sort((a, b) => cmpMoney(collectable(b.totals), collectable(a.totals)) || a.name.localeCompare(b.name));
   }, [contactsQ.data]);
 
   const pickContact = (c: Contact) => {
     setContactId(c.id);
-    setAmount(cmpMoney(c.totals.pending, "0.00") > 0 ? c.totals.pending : "");
+    const due = collectable(c.totals);
+    setAmount(cmpMoney(due, "0.00") > 0 ? due : "");
     submit.resetKey();
   };
 
@@ -467,7 +468,9 @@ export function InlineContactReceipt({ onDone }: { onDone: () => void }) {
         </Text>
         <View style={{ gap: 6 }}>
           {people.map((c) => {
-            const owes = cmpMoney(c.totals.pending, "0.00") > 0;
+            const due = collectable(c.totals);
+            const owes = cmpMoney(due, "0.00") > 0;
+            const apart = cmpMoney(c.totals.receivables ?? "0.00", "0.00") > 0 ? `${formatSoles(c.totals.receivables)} más por cobrar aparte` : null;
             return (
               <PickerRow
                 key={c.id}
@@ -475,8 +478,8 @@ export function InlineContactReceipt({ onDone }: { onDone: () => void }) {
                 onPress={() => pickContact(c)}
                 left={<Ionicons name="person-circle-outline" size={22} color={owes ? colors.expenseStrong : colors.primary} />}
                 title={c.name}
-                subtitle={owes ? `${c.services} ${c.services === 1 ? "servicio" : "servicios"} · pendiente` : "Al día (quedará como saldo a favor)"}
-                right={owes ? formatSoles(c.totals.pending) : "Al día"}
+                subtitle={apart ?? (owes ? `${c.services} ${c.services === 1 ? "servicio" : "servicios"} · pendiente` : "Al día (quedará como saldo a favor)")}
+                right={owes ? formatSoles(due) : "Al día"}
                 rightColor={owes ? colors.expenseStrong : colors.incomeStrong}
               />
             );

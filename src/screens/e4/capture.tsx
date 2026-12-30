@@ -12,6 +12,7 @@ import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate } from "../../utils/dates";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { OriginalFile } from "./OriginalFile";
 import { hhmm, isHHMM, uriToBase64 } from "./shared";
 import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
@@ -211,7 +212,6 @@ export function CaptureProposalScreen() {
 
   const [form, setForm] = useState<{ direction: Proposal["direction"]; amount: string; date: string; time: string; accountId: string | null; toAccountId: string | null; categoryId: string | null; contactId: string | null; description: string } | null>(null);
   const [ack, setAck] = useState(false);
-  const [shortfall, setShortfall] = useState(false);
   const [undoReason, setUndoReason] = useState("");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
@@ -224,7 +224,7 @@ export function CaptureProposalScreen() {
 
   const flow = usePreviewFlow({
     preview: () => api.previewProposal(id) as unknown as Promise<Preview>,
-    apply: (token, key) => api.acceptProposal(id, { previewToken: token, ...(ack ? { acknowledgeDuplicates: true } : {}), ...(shortfall ? { acceptReserveShortfall: true } : {}) }, key),
+    apply: (token, key) => api.acceptProposal(id, { previewToken: token, ...(ack ? { acknowledgeDuplicates: true } : {}) }, key),
   });
   const save = useSubmit(async () => {
     const f = form!;
@@ -271,7 +271,7 @@ export function CaptureProposalScreen() {
             <Field label="Hora (opcional) · HH:MM" value={form.time} onChangeText={touch("time")} placeholder="17:32" keyboardType="numbers-and-punctuation" error={form.time !== "" && !isHHMM(form.time) ? "Hora inválida" : undefined} />
             <OptionalAccountPicker label={form.direction === "transfer" ? "Sale de" : form.direction === "income" ? "Entra a" : "Se paga con"} value={form.accountId} onChange={touch("accountId")} />
             {form.direction === "transfer" && <OptionalAccountPicker label="Llega a" value={form.toAccountId} onChange={touch("toAccountId")} />}
-            {form.direction !== "transfer" && <CategoryPicker value={form.categoryId} onChange={touch("categoryId")} />}
+            {form.direction !== "transfer" && <CategoryPicker kind={form.direction} value={form.categoryId} onChange={touch("categoryId")} />}
             {form.direction !== "transfer" && (contacts.data ?? []).length > 0 && (
               <Choice label="Persona (opcional)" value={form.contactId} onChange={(v) => touch("contactId")(v === form.contactId ? null : v)} options={(contacts.data ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, label: c.name }))} />
             )}
@@ -308,9 +308,6 @@ export function CaptureProposalScreen() {
           )}
           {flow.error && <Notice tone="err">{flow.error}</Notice>}
           {flow.applyError && <Notice tone="err">{flow.applyError}</Notice>}
-          {flow.applyError?.toLowerCase().includes("meta") && (
-            <SwitchRow label="Aceptar aunque deje metas con faltante" value={shortfall} onValueChange={(v) => { setShortfall(v); }} />
-          )}
           {flow.canConfirm
             ? <Button title="Aceptar y registrar" busy={flow.applying} onPress={async () => { if (await flow.confirm()) await after(); }} />
             : <Button title="Ver efecto antes de aceptar" busy={flow.loading} disabled={!x.canAccept || dirty || !valid} onPress={flow.run} />}
@@ -370,6 +367,7 @@ export function CaptureDocumentScreen() {
         <KV label="Tamaño" value={`${Math.max(1, Math.round(x.sizeBytes / 1024))} KB`} />
         <KV label="Original guardado" value={x.hasFile ? "Sí" : "No"} />
         <KV label="Intentos de lectura" value={String(x.attempts)} />
+        {x.hasFile && <OriginalFile key={x.id} doc={x} />}
       </Card>
       {x.error && <Notice tone="err">{x.error.detail ?? x.error.code}</Notice>}
       {x.status === "no_transaction" && <Notice tone="info">La IA no encontró un movimiento en este documento (por ejemplo, publicidad).</Notice>}
@@ -402,6 +400,9 @@ export function CaptureDocumentScreen() {
 
 // ───────────────────────── Aceptar varias ─────────────────────────
 
+/** Fallos que se resuelven respondiendo una pregunta: en lote no se pregunta, se abre la propuesta y ahí se decide. */
+const NEEDS_ANSWER = new Set(["NEGATIVE_BALANCE", "GOAL_RESERVE_CONFLICT", "DUPLICATE_SUSPECTED"]);
+
 export function CaptureBatchScreen() {
   const props = useAsync(() => api.proposals("pending"), []);
   const accounts = useAsync(() => api.accounts(), []);
@@ -433,7 +434,16 @@ export function CaptureBatchScreen() {
     return (
       <Screen title="Resultado" footer={<Button title="Volver a la bandeja" onPress={() => router.replace("/capture" as never)} />}>
         <Notice tone={result.summary.failed ? "warn" : "ok"}>Aceptadas: {result.summary.accepted} · Fallidas: {result.summary.failed}</Notice>
-        {result.failed.map((f) => <Card key={f.id} row><Txt bold>No se pudo aceptar</Txt><Txt size={12} muted>{f.message}</Txt></Card>)}
+        {result.failed.map((f) => {
+          const p = rows.find((x) => x.p.id === f.id)?.p;
+          return (
+            <Card key={f.id} row>
+              <Txt bold>{p ? `${p.counterparty ?? p.description ?? "Movimiento"} · ${formatSoles(p.amount ?? "0")}` : "No se pudo aceptar"}</Txt>
+              <Txt size={12} muted>{errorMessage(f)}</Txt>
+              <Button title={NEEDS_ANSWER.has(f.code) ? "Abrir para decidir" : "Abrir"} variant="secondary" size="compact" onPress={() => router.push(`/capture/proposal/${f.id}` as never)} />
+            </Card>
+          );
+        })}
         <Txt size={12} muted>Cada propuesta se confirma por separado: una que falla no afecta a las demás.</Txt>
       </Screen>
     );

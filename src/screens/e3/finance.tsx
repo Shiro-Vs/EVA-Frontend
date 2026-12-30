@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Category, CategoryKind, OperationItem } from "../../api/types";
 import { AccountPicker, CategoryPicker, Choice, FlowResult, MoneyField, PreviewFooter, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, MenuRow, Money, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, MenuRow, Money, Notice, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import BottomSheet from "../../components/common/BottomSheet";
 import {
   CATEGORY_COLORS,
@@ -914,7 +914,7 @@ export function RuleNewScreen() {
       </Card>
       <Card>
         <Choice label="Acción" value={action} onChange={setAction} options={[{ id: "assign", label: "Asignar la categoría" }, { id: "suggest", label: "Solo sugerirla" }]} />
-        <CategoryPicker label="Categoría" value={categoryId} onChange={setCategoryId} allowNone={false} />
+        <CategoryPicker label="Categoría" kind={direction === "any" ? undefined : direction} value={categoryId} onChange={setCategoryId} allowNone={false} />
       </Card>
       {!hasCondition && <Notice tone="warn">Agrega al menos una condición.</Notice>}
       {save.error && <Notice tone="err">{save.error}</Notice>}
@@ -1015,7 +1015,7 @@ export function ClassifyScreen() {
               </View>
               <Money value={o.amount} size={15} tone={o.amount.startsWith("-") ? "expense" : "income"} />
             </View>
-            <CategoryPicker label="Categoría" value={picked[o.id] ?? null} onChange={(v) => setPicked((p) => ({ ...p, [o.id]: v }))} allowNone={false} />
+            <CategoryPicker label="Categoría" kind={o.kind === "income" ? "income" : "expense"} value={picked[o.id] ?? null} onChange={(v) => setPicked((p) => ({ ...p, [o.id]: v }))} allowNone={false} />
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Button title="Guardar" variant="secondary" busy={set.busy} disabled={!picked[o.id]} onPress={async () => { if (await set.submit(o)) void list.reload(); }} />
@@ -1050,25 +1050,6 @@ export function ClassifyScreen() {
         </View>
       )}
       {set.error && <Notice tone="err">{set.error}</Notice>}
-    </Screen>
-  );
-}
-
-export function FinanceMenuScreen() {
-  const router = useRouter();
-  const items: Array<[string, string, string]> = [
-    ["Categorías", "Categorías y subcategorías", "/categories"], ["Reglas de clasificación", "Asignan o sugieren categorías", "/rules"], ["Movimientos sin categoría", "Clasifica lo pendiente", "/classify"],
-    ["Presupuestos", "Límites por categoría o generales", "/budgets"], ["Metas de ahorro", "Reserva dinero para un objetivo", "/goals"], ["Recurrentes", "Sueldo, alquiler y otros", "/recurring"],
-    ["Resumen mensual", "Flujo, resultado, versiones y PDF", "/reports"], ["Panel", "Tus tarjetas elegidas", "/panel"], ["Bandeja de captura", "Comprobantes por revisar", "/capture"], ["Análisis con IA", "Preguntas y chat sobre tus datos", "/analysis"], ["Préstamos bancarios", "Con cronograma y documentos", "/bank-loans"],
-    ["Préstamos", "Recibidos y otorgados", "/loans"], ["Nuevo préstamo", "Con interés, cuotas o sin fecha", "/loans/new"], ["Devoluciones", "Dinero por devolver", "/refunds"],
-  ];
-  return (
-    <Screen title="Finanzas" back={false}>
-      {items.map(([t, s, to]) => (
-        <RowLink key={to} onPress={() => router.push(to as never)}><View style={{ flex: 1 }}><Txt bold>{t}</Txt><Txt size={12} muted>{s}</Txt></View></RowLink>
-      ))}
-      <Heading>Tarjetas y cuentas</Heading>
-      <Txt size={12} muted>La configuración de una tarjeta y la conciliación están dentro de cada cuenta.</Txt>
     </Screen>
   );
 }

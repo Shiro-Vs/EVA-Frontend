@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
@@ -203,7 +202,8 @@ export function ReceivableDetailScreen() {
   const [payNote, setPayNote] = useState("");
   const [showCancel, setShowCancel] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
-  const [editingRemind, setEditingRemind] = useState(false);
+  /** Borrador de la fecha de cobro y su aviso; null = no se está editando. */
+  const [due, setDue] = useState<{ date: string; remind: number | null } | null>(null);
 
   const collect = useSubmit(async (key: string) => {
     const norm = payAmount.trim() ? normalizeMoneyInput(payAmount) : null;
@@ -219,8 +219,8 @@ export function ReceivableDetailScreen() {
     );
   });
 
-  const updateRemind = useSubmit(async (_key: string, days: number | null) =>
-    api.updateReceivable(id, { remindDaysBefore: days }),
+  const saveDue = useSubmit(async () =>
+    api.updateReceivable(id, due!.date ? { dueDate: due!.date, remindDaysBefore: due!.remind } : { dueDate: null, remindDaysBefore: null }),
   );
   const cancel = useSubmit(async () => api.cancelReceivable(id, cancelReason.trim()));
   const reversePay = useSubmit(async (key: string, paymentId: string, reason: string) =>
@@ -239,6 +239,9 @@ export function ReceivableDetailScreen() {
   const activePayments = (r.payments ?? []).filter((p) => p.status === "active");
   const normPay = payAmount.trim() ? normalizeMoneyInput(payAmount) : null;
   const payBad = payAmount.trim() !== "" && (!normPay || cmpMoney(normPay, "0.00") <= 0 || cmpMoney(normPay, r.pending) > 0);
+  const dueEarly = !!due && isIsoDate(due.date) && due.date < r.earnedOn;
+  const dueOk = !!due && (due.date === "" || (isIsoDate(due.date) && !dueEarly));
+  const editDue = () => { saveDue.setError(null); setDue(due ? null : { date: r.dueDate ?? "", remind: r.dueDate ? r.remindDaysBefore : 1 }); };
   const dateBad = paidOn !== "" && !isIsoDate(paidOn);
 
   const remindWhatsApp = () => {
@@ -277,35 +280,35 @@ export function ReceivableDetailScreen() {
       <Card>
         <KV label="Persona" value={r.counterpartyName} strong />
         <KV label="Fecha" value={humanDate(r.earnedOn)} />
-        {r.dueDate && <KV label="Cobro" value={humanDate(r.dueDate)} />}
-        {r.dueDate && (
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 2 }}>
-            <Txt size={13} muted>Recordatorio</Txt>
-            {r.status === "open" ? (
-              <TouchableOpacity
-                onPress={() => setEditingRemind((v) => !v)}
-                style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-              >
-                <Ionicons name="notifications-outline" size={14} color={colors.primary} />
-                <Txt size={13} bold color={colors.primary}>{reminderLabel(r.remindDaysBefore)}</Txt>
-              </TouchableOpacity>
-            ) : (
-              <Txt size={13}>{reminderLabel(r.remindDaysBefore)}</Txt>
-            )}
-          </View>
+        {(r.dueDate || r.status === "open") && <KV label="Fecha de cobro" value={r.dueDate ? humanDate(r.dueDate) : "Sin fecha"} />}
+        {r.dueDate && <KV label="Recordatorio" value={reminderLabel(r.remindDaysBefore)} />}
+        {r.status === "open" && !due && (
+          <Button title={r.dueDate ? "Cambiar fecha o aviso" : "Poner fecha de cobro"} icon="calendar-outline" variant="secondary" size="small" onPress={editDue} />
         )}
-        {editingRemind && r.status === "open" && r.dueDate && (
-          <ReminderChips
-            value={r.remindDaysBefore}
-            disabled={updateRemind.busy}
-            onChange={async (days) => {
-              if (await updateRemind.submit(days)) {
-                setEditingRemind(false);
-                syncReminders().catch(() => {});
-                void q.reload();
-              }
-            }}
-          />
+        {r.status === "open" && due && (
+          <View style={{ gap: 10 }}>
+            <DateField label="Fecha de cobro" value={due.date} optional onChange={(v) => setDue({ ...due, date: v })} />
+            {dueEarly && <Txt size={12} color={colors.expenseStrong}>No puede ser anterior a la fecha registrada.</Txt>}
+            {due.date !== "" && dueOk && <ReminderChips value={due.remind} disabled={saveDue.busy} onChange={(v) => setDue({ ...due, remind: v })} />}
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flex: 1 }}><Button title="Cancelar" variant="secondary" onPress={editDue} /></View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  title="Guardar"
+                  busy={saveDue.busy}
+                  disabled={!dueOk}
+                  onPress={async () => {
+                    if (await saveDue.submit()) {
+                      setDue(null);
+                      syncReminders().catch(() => {});
+                      void q.reload();
+                    }
+                  }}
+                />
+              </View>
+            </View>
+            {saveDue.error && <Notice tone="err">{saveDue.error}</Notice>}
+          </View>
         )}
         {r.category && <KV label="Categoría" value={r.category.name} />}
         {r.note && <KV label="Nota" value={r.note} />}

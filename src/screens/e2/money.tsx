@@ -4,7 +4,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Account, SmartCategorySuggestion } from "../../api/types";
-import { ApiError } from "../../api/http";
 import { QuickDate } from "../../components/v1/DatePicker";
 import { AccountPicker, BigMoneyField, CategoryPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
 import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Money, Notice, Screen, Txt, SwitchRow } from "../../components/v1/ui";
@@ -90,6 +89,7 @@ export function OperationScreen() {
     || o.links.loanDisbursementId
     || o.links.cardStatementPaymentId
     || o.links.installmentPlanId
+    || o.links.receivablePaymentId
   );
   const correctable = editable && !linked && ["income", "expense", "transfer"].includes(o.kind);
   const canCategorize = editable && ["income", "expense"].includes(o.kind);
@@ -268,6 +268,7 @@ export function OperationScreen() {
       {/* Opciones y vínculos */}
       <View style={{ gap: 10 }}>
         {o.links.receiptId && <Button title="Ver el cobro de este movimiento" icon="cash-outline" onPress={() => router.push(`/receipt/${o.links.receiptId}` as never)} />}
+        {o.links.receivableId && <Button title="Ver la cuenta por cobrar" icon="cash-outline" onPress={() => router.push(`/receivable/${o.links.receivableId}` as never)} />}
         {o.links.supplierPaymentId && <Notice tone="info">Es el pago de un servicio al proveedor: se revierte desde el detalle del ciclo del servicio.</Notice>}
         {o.links.refundId && <Notice tone="info">Es la salida de una devolución: se gestiona desde Devoluciones.</Notice>}
         {o.links.bankLoanPaymentId && <Notice tone="info">Es el pago de un préstamo bancario: se revierte desde el detalle de ese préstamo.</Notice>}
@@ -357,7 +358,8 @@ export function OperationCorrectScreen() {
         </View>
       </Card>
       <Notice tone="info">Se revierte el movimiento original y se registra uno nuevo con estos datos, en una sola operación. No se registra ninguna devolución de dinero.</Notice>
-      <FlowResult flow={flow} hide={["willCreate", "note"]} />
+      {/* Metas y saldo negativo no se listan aquí: al confirmar se pregunta qué hacer. */}
+      <FlowResult flow={flow} hide={["willCreate", "note", "goals", "negativeBalances"]} />
     </Screen>
   );
 }
@@ -390,9 +392,6 @@ export function OperationNewScreen() {
   const [suggestingAi, setSuggestingAi] = useState(false);
   const [noMatchFor, setNoMatchFor] = useState<string | null>(null);
   const suggestSeq = useRef(0);
-  const [conflict, setConflict] = useState<{ eaten: string; goals: Array<{ goalId: string; name: string; reserved: string }> } | null>(null);
-  const [deduct, setDeduct] = useState<Record<string, string>>({});
-  const [shortfall, setShortfall] = useState(false);
   const [impactId, setImpactId] = useState("");
   const [impact, setImpact] = useState<Array<Record<string, any>> | null>(null);
   const normAmount = normalizeMoneyInput(amount);
@@ -461,26 +460,16 @@ export function OperationNewScreen() {
     };
   }, [kind, description, categoriesQ.data, autoCategorize, manualCategory]);
 
-  const create = useSubmit(async (key: string) => {
-    const deductions = Object.entries(deduct).map(([goalId, v]) => ({ goalId, amount: normalizeMoneyInput(v) })).filter((d): d is { goalId: string; amount: string } => !!d.amount && d.amount !== "0.00");
-    try {
-      return await api.createOperation({
-        kind, accountId: from!, ...(kind === "transfer" ? { toAccountId: to! } : {}), amount: normalizeMoneyInput(amount)!,
-        ...(date ? { date } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(contactId && kind !== "transfer" ? { contactId } : {}),
-        ...(categoryId && kind !== "transfer" ? { categoryId } : {}),
-        ...(deductions.length > 0 ? { goalDeductions: deductions } : {}), ...(shortfall ? { acceptReserveShortfall: true } : {}),
-      }, key);
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "GOAL_RESERVE_CONFLICT") setConflict(e.details as never);
-      throw e;
-    }
-  });
+  const create = useSubmit((key: string) => api.createOperation({
+    kind, accountId: from!, ...(kind === "transfer" ? { toAccountId: to! } : {}), amount: normalizeMoneyInput(amount)!,
+    ...(date ? { date } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(contactId && kind !== "transfer" ? { contactId } : {}),
+    ...(categoryId && kind !== "transfer" ? { categoryId } : {}),
+  }, key));
   const ready = !!from && !!normAmount && cmpMoney(normAmount, "0.00") > 0 && (date === "" || isIsoDate(date)) && (kind !== "transfer" || (!!to && to !== from));
-  const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); setConflict(null); create.resetKey(); };
+  const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); create.resetKey(); };
   const changeFrom = (v: string) => {
     setFrom(v);
     if (kind === "transfer" && v === to) setTo(null);
-    setConflict(null);
     create.resetKey();
   };
   if (impact) {
@@ -513,7 +502,6 @@ export function OperationNewScreen() {
     setKind(next);
     setExpenseSub("normal");
     setIncomeSub("normal");
-    setConflict(null);
     create.resetKey();
   };
 
@@ -753,16 +741,6 @@ export function OperationNewScreen() {
                 options={(contacts.data ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, label: c.name }))} />
             )}
           </View>
-          {conflict && (
-            <Card>
-              <Txt bold>Este gasto usa {formatSoles(conflict.eaten)} reservados para metas</Txt>
-              <Txt size={12} muted>Elige de qué metas se descuenta (debe cubrir {formatSoles(conflict.eaten)}) o acepta que las metas queden con faltante.</Txt>
-              {conflict.goals.map((g) => (
-                <MoneyField key={g.goalId} label={`${g.name} · reservado ${formatSoles(g.reserved)}`} value={deduct[g.goalId] ?? ""} optional onChange={(v) => { setDeduct((d) => ({ ...d, [g.goalId]: v })); create.resetKey(); }} />
-              ))}
-              <Choice label="Cómo resolverlo" value={shortfall ? "short" : "pick"} onChange={(v) => { setShortfall(v === "short"); create.resetKey(); }} options={[{ id: "pick", label: "Descontar de las metas elegidas" }, { id: "short", label: "Aceptar el faltante en las metas" }]} />
-            </Card>
-          )}
           {create.error && <Notice tone="err">{create.error}</Notice>}
         </>
       )}

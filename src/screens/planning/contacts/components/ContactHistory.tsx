@@ -223,6 +223,25 @@ export function ContactHistory({ contact, onBack, onAddServicePress, onEditPress
           })}
         </View>
 
+        {/* Cuentas por cobrar: suman en lo pendiente, pero se cobran desde su propio registro */}
+        {summary.receivables.length > 0 && (
+          <View style={{ gap: 6 }}>
+            <Text style={{ color: colors.text, fontSize: 16, fontFamily: fonts.family.bold }}>Cuentas por cobrar</Text>
+            {summary.receivables.map((r, i) => (
+              <TouchableOpacity key={r.id} onPress={() => router.push(`/receivable/${r.id}` as never)} activeOpacity={0.75} accessibilityRole="button"
+                style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.border }}>
+                <Ionicons name="cash-outline" size={22} color={colors.incomeStrong} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontFamily: fonts.family.bold }}>{r.concept}</Text>
+                  {r.dueDate ? <Text style={{ color: r.overdue ? colors.expenseStrong : colors.textSecondary, fontSize: 12, fontFamily: fonts.family.regular }}>{r.overdue ? "Venció" : "Vence"} el {humanDate(r.dueDate)}</Text> : null}
+                </View>
+                <Text style={{ color: colors.incomeStrong, fontSize: 14, fontFamily: fonts.family.bold, fontVariant: ["tabular-nums"] }}>{formatSoles(r.pending)}</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
         {/* Préstamos activos de esta persona */}
         {summary.openLoans.length > 0 && (
           <View style={{ gap: 6 }}>

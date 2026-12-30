@@ -43,3 +43,7 @@ export function addMonthsIso(iso: string, months: number): string | null {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${y}-${p(mo)}-${p(d)}`;
 }
+
+/** Estado de un cargo para su etiqueta. El del próximo ciclo aparece unos días antes (D-96): mientras no empieza, está «por vencer». */
+export const chargeChip = (c: { overdue: boolean; paymentStatus: string; cycle: { start: string } }): string =>
+  c.overdue ? "overdue" : c.paymentStatus === "unpaid" && c.cycle.start > todayLocalIso() ? "upcoming" : c.paymentStatus;

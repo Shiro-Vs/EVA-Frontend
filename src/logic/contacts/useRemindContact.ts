@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
-import { Alert } from "react-native";
 import { api, errorMessage } from "../../api/client";
+import { useDialog } from "../../context/DialogContext";
 import { Contact } from "../../interfaces/Contact";
 import { openWhatsApp, shareText } from "../../utils/share";
 
 export const useRemindContact = (visible: boolean, debtors: Contact[]) => {
+  const dialog = useDialog();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,13 +29,13 @@ export const useRemindContact = (visible: boolean, debtors: Contact[]) => {
   const selectedContact = debtors.find((d) => d.id === selectedId) ?? null;
 
   const handleShare = async () => {
-    try { await shareText(message); } catch (error) { console.error(error); }
+    try { await shareText(message); } catch (error) { await dialog.fail(error, "No se pudo compartir el mensaje"); }
   };
 
   const handleWhatsApp = async () => {
     const ok = await openWhatsApp(message, selectedContact?.telefono);
     if (!ok) {
-      Alert.alert("WhatsApp", "No se pudo abrir WhatsApp en este dispositivo.");
+      await dialog.notify({ title: "No se pudo abrir WhatsApp", message: "Revisa que esté instalado en este teléfono o usa «Compartir»." });
     }
   };
 

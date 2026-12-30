@@ -167,7 +167,7 @@ export default function NewServiceScreen() {
       <Heading>Opcional</Heading>
       <Card>
         <OptionalAccountPicker label="Cuenta con la que sueles pagarlo" value={preferred} onChange={edit(setPreferred)} />
-        <CategoryPicker label="Categoría (para presupuestos)" value={categoryId} onChange={edit(setCategoryId)} />
+        <CategoryPicker label="Categoría (para presupuestos)" kind="expense" value={categoryId} onChange={edit(setCategoryId)} />
       </Card>
 
       {previewError && <Notice tone="err">{previewError}</Notice>}

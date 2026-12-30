@@ -163,7 +163,7 @@ export function Notice({ tone, children }: { tone: keyof typeof TONES; children:
 }
 
 const CHIPS: Record<string, { text: string; tone: "ok" | "warn" | "info" | "err" | "muted" }> = {
-  paid: { text: "Pagado", tone: "ok" }, partial: { text: "Parcial", tone: "warn" }, unpaid: { text: "Pendiente", tone: "muted" },
+  paid: { text: "Pagado", tone: "ok" }, partial: { text: "Parcial", tone: "warn" }, unpaid: { text: "Pendiente", tone: "muted" }, upcoming: { text: "Por vencer", tone: "info" },
   exempt: { text: "Cortesía", tone: "info" }, converted: { text: "Convertido", tone: "muted" }, overdue: { text: "Vencido", tone: "err" },
   pending: { text: "Pendiente", tone: "warn" }, accepted: { text: "Aceptada", tone: "ok" }, linked: { text: "Vinculada", tone: "info" }, discarded: { text: "Descartada", tone: "muted" },
 };

@@ -200,9 +200,9 @@ export default function MoreScreen() {
         {
           id: "dashboard",
           icon: "apps-outline",
-          title: "Panel y tarjetas",
-          text: "Elige y ordena lo que ves en Inicio",
-          keywords: "inicio dashboard tarjetas orden panel",
+          title: "Qué mostrar en Inicio",
+          text: "Cobros, pagos, renovaciones y presupuestos",
+          keywords: "inicio dashboard tarjetas panel presupuestos cobros renovaciones",
           onPress: () => go("/settings/dashboard"),
         },
       ],
@@ -218,6 +218,14 @@ export default function MoreScreen() {
           keywords: "notificaciones avisos recordatorios alarmas",
           badge: notifBadge,
           onPress: () => go("/settings/notifications"),
+        },
+        {
+          id: "rules",
+          icon: "pricetags-outline",
+          title: "Reglas de clasificación",
+          text: "Asignan o sugieren la categoría",
+          keywords: "reglas clasificacion categorias automatico",
+          onPress: () => go("/rules"),
         },
         {
           id: "sender-rules",

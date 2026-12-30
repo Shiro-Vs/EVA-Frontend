@@ -29,7 +29,11 @@ export interface DeleteAccountPreview {
 }
 export interface AccountEntry { id: string; operationId: string; kind: string; occurredOn: IsoDate; description: string; operationStatus: string; amount: Money; balanceAfter: Money }
 
-export interface ContactTotals { pending: Money; overdue: Money; creditFree: Money; creditReserved: Money }
+export interface ContactTotals {
+  pending: Money; overdue: Money; creditFree: Money; creditReserved: Money;
+  /** Parte de `pending` que son cuentas por cobrar: se cobran desde su propio registro, no con «Registrar cobro». */
+  receivables?: Money;
+}
 export interface Contact {
   id: string; name: string; phone: string | null; email: string | null; color: string | null; notes: string | null;
   status: "active" | "archived"; version: number; createdAt: string; totals: ContactTotals; activeSeats: number; services: number;
@@ -95,6 +99,9 @@ export interface DeleteSubscriptionPreview {
   };
   pendingDebts: Array<{ contactId: string; contactName: string; chargesCount: number; amount: Money }>;
   totalPendingDebt: Money;
+  /** Lo que ya te pagaron por ciclos que no llegarán: vuelve a ser saldo a favor de cada persona. */
+  creditToContacts?: Array<{ contactId: string; contactName: string; amount: Money }>;
+  totalCreditToContacts?: Money;
 }
 export interface DeleteSubscriptionResult {
   id: string;
@@ -132,7 +139,7 @@ export interface ContactCredit {
 export interface Statement {
   contact: { id: string; name: string }; totals: ContactTotals;
   services: Array<{ subscriptionId: string; name: string; seats: Array<{ seatId: string; label: string; quota: Money; pending: Money }>; charges: Charge[] }>;
-  loans: Loan[]; shareText: string; asOf: IsoDate;
+  loans: Loan[]; receivables?: Receivable[]; shareText: string; asOf: IsoDate;
 }
 
 export interface DailyTip {
@@ -232,6 +239,8 @@ export interface OperationDetail {
     loanDisbursementId?: string | null;
     cardStatementPaymentId?: string | null;
     installmentPlanId?: string | null;
+    receivableId?: string | null;
+    receivablePaymentId?: string | null;
   };
 }
 
