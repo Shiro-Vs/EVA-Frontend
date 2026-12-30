@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Image, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,6 +19,9 @@ import { cmpMoney, formatSoles } from "../../utils/money";
 import { buildAttention, type AttentionItem } from "./attention";
 import MonthlyChartCard from "./MonthlyChartCard";
 import { attentionSignature, buildUpcoming, countUnreadAttention, pickUpcoming, type UpcomingCardItem } from "./upcoming";
+import FillBar from "../../components/common/FillBar";
+import FreshHighlight from "../../components/common/FreshHighlight";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -174,8 +177,8 @@ export default function DashboardScreen() {
 
   if ((summary.loading && !summary.data) || (dash.loading && !dash.data)) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, paddingHorizontal: 24, paddingTop: 64 }}>
+        <SkeletonScreen rows={6} />
       </SafeAreaView>
     );
   }
@@ -219,7 +222,7 @@ export default function DashboardScreen() {
           <SectionTitle title="Presupuestos" action={<SeeAll label="Ver todos" onPress={() => go("/budgets")} />} />
           <View style={{ gap: 10 }}>
             {[...data.budgets].sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0)).slice(0, 3).map((b) => (
-              <BudgetBar key={b.id} name={b.name} percent={b.percent ?? 0} level={b.level ?? null} exceeded={b.exceeded} onPress={() => go(`/budgets/${b.id}`)} />
+              <BudgetBar key={b.id} id={b.id} name={b.name} percent={b.percent ?? 0} level={b.level ?? null} exceeded={b.exceeded} onPress={() => go(`/budgets/${b.id}`)} />
             ))}
           </View>
         </View>
@@ -460,6 +463,7 @@ export default function DashboardScreen() {
                       opacity: tx.status === "reversed" ? 0.55 : 1,
                     }}
                   >
+                    <FreshHighlight operationId={tx.operationId} />
                     <Ionicons name={meta.icon} size={21} color={iconColor} />
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontFamily: "AsapBold" }}>
@@ -605,7 +609,7 @@ function AttentionRow({ a, first, isNew, onPress }: { a: AttentionItem; first: b
   );
 }
 
-function BudgetBar({ name, percent, level, exceeded, onPress }: { name: string; percent: number; level: number | null; exceeded: boolean; onPress: () => void }) {
+function BudgetBar({ id, name, percent, level, exceeded, onPress }: { id: string; name: string; percent: number; level: number | null; exceeded: boolean; onPress: () => void }) {
   const { colors } = useAppTheme();
   const tone = exceeded ? colors.expenseStrong : level !== null ? colors.warningStrong : colors.incomeStrong;
   return (
@@ -614,9 +618,7 @@ function BudgetBar({ name, percent, level, exceeded, onPress }: { name: string; 
         <Text numberOfLines={1} style={{ color: colors.text, fontSize: 13, fontFamily: "AsapMedium", flex: 1 }}>{name}</Text>
         <Text style={{ color: tone, fontSize: 13, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>{Math.round(percent)}%</Text>
       </View>
-      <View style={{ height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: colors.border }}>
-        <View style={{ height: "100%", width: `${Math.max(2, Math.min(100, percent))}%`, backgroundColor: tone }} />
-      </View>
+      <FillBar id={`home-budget:${id}`} pct={Math.max(2, percent)} color={tone} />
     </TouchableOpacity>
   );
 }

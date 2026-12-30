@@ -91,7 +91,7 @@ describe("Resumen mensual", () => {
     expect(texts()).toContain("Sin movimientos");
     await tap("Mes anterior");
     expect(texts()).not.toContain("Sin movimientos"); // cargando, no lo del mes que ya no está elegido
-    expect(texts()).toContain("Cargando…");
+    expect(tree.root.findAll((n) => n.props.accessibilityLabel === "Cargando").length).toBeGreaterThan(0);
     await tap("Mes anterior");
     const [, previous, chosen] = months();
     await answer(chosen!);

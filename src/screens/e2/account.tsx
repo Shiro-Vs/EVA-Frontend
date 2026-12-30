@@ -5,12 +5,13 @@ import { api } from "../../api/client";
 import type { DeleteAccountPreview } from "../../api/types";
 import BottomSheet from "../../components/common/BottomSheet";
 import { BankCardCustomizer } from "../../components/v1/BankCard";
-import { Button, Card, ErrorBox, Field, KV, Loading, Notice, Screen, SwitchRow, Txt } from "../../components/v1/ui";
+import { Button, Card, ErrorBox, Field, KV, Notice, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import { normalizeCardPattern, type CardPattern } from "../../constants/banks";
 import { useDialog } from "../../context/DialogContext";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 /** Editar una cuenta (diseño de tarjeta, nombre, predeterminada, excluir del total), archivarla, restaurarla o eliminarla. */
 export function AccountEditScreen() {
@@ -42,7 +43,7 @@ export function AccountEditScreen() {
   });
   const restore = useSubmit(async () => api.restoreAccount(id));
 
-  if (acc.loading && !acc.data) return <Screen title="Editar cuenta"><Loading /></Screen>;
+  if (acc.loading && !acc.data) return <Screen title="Editar cuenta"><SkeletonScreen /></Screen>;
   if (acc.error || !acc.data) return <Screen title="Editar cuenta"><ErrorBox message={acc.error ?? "No se encontró la cuenta."} onRetry={acc.reload} /></Screen>;
   const a = acc.data;
   const trimmedName = (name ?? a.name).trim();

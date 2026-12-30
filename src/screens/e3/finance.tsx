@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Category, CategoryKind, OperationItem } from "../../api/types";
 import { AccountPicker, CategoryPicker, Choice, FlowResult, MoneyField, PreviewFooter, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, Loading, MenuRow, Money, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, MenuRow, Money, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import BottomSheet from "../../components/common/BottomSheet";
 import {
   CATEGORY_COLORS,
@@ -24,6 +24,7 @@ import { adaptColor, muteColor } from "../../utils/color";
 import { humanDate } from "../../utils/dates";
 import { clearDismissedUncategorized, dismissUncategorized, getDismissedUncategorized, undismissUncategorized } from "../../utils/dismissedUncategorized";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonList } from "../../components/common/Skeleton";
 
 interface CatFormState {
   mode: "create" | "edit";
@@ -392,7 +393,7 @@ export function CategoriesScreen() {
       )}
 
       {cats.loading && !cats.data ? (
-        <Loading />
+        <SkeletonList />
       ) : cats.error ? (
         <ErrorBox message={cats.error} onRetry={cats.reload} />
       ) : tab === "active" ? (
@@ -861,7 +862,7 @@ export function RulesScreen() {
   const act = useSubmit(async (_k: string, id: string, a: "archive" | "restore") => (a === "archive" ? api.archiveRule(id) : api.restoreRule(id)));
   return (
     <Screen title="Reglas" subtitle="Tus reglas mandan; gana la de menor prioridad" footer={<Button title="Nueva regla" icon="add" onPress={() => router.push("/rules/new" as never)} />}>
-      {rules.loading && !rules.data ? <Loading /> : rules.error ? <ErrorBox message={rules.error} onRetry={rules.reload} /> : (rules.data ?? []).length === 0 ? (
+      {rules.loading && !rules.data ? <SkeletonList /> : rules.error ? <ErrorBox message={rules.error} onRetry={rules.reload} /> : (rules.data ?? []).length === 0 ? (
         <Empty icon="funnel-outline" title="Sin reglas" text="Una regla asigna o sugiere una categoría según cuenta, dirección, importe o texto." />
       ) : (rules.data ?? []).map((r) => (
         <Card key={r.id} row style={{ opacity: r.status === "archived" ? 0.6 : 1 }}>
@@ -1001,7 +1002,7 @@ export function ClassifyScreen() {
           onPress={async () => { setDismissed(await dismissUncategorized(pendingItems.map((x) => x.id))); }}
         />
       )}
-      {list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : shown.length === 0 ? (
+      {list.loading && !list.data ? <SkeletonList /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : shown.length === 0 ? (
         <Empty icon="checkmark-done-outline" title="Todo al día" text={omittedItems.length > 0 ? `Omitiste ${omittedItems.length} ${omittedItems.length === 1 ? "movimiento" : "movimientos"} sin categoría.` : "No hay movimientos sin categoría."} />
       ) : shown.map((o) => {
         const isOmitted = dismissed.has(o.id);

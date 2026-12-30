@@ -6,7 +6,7 @@ import { api, type CalendarChangeBody } from "../../api/client";
 import type { DeleteSubscriptionPreview, Interval } from "../../api/types";
 import BottomSheet from "../../components/common/BottomSheet";
 import { Choice, DateField, FlowResult, FutureCyclePicker, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, ErrorBox, Field, Heading, Loading, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Field, Heading, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
@@ -15,6 +15,7 @@ import { useFocusReload } from "../../hooks/useFocusReload";
 import { intervalLabel } from "../../utils/intervals";
 import { humanDate, isIsoDate } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 /** Gestión de un servicio: precio, calendario, cambio a individual, plazas y versiones de precio. */
 export function ServiceManageScreen() {
@@ -39,7 +40,7 @@ export function ServiceManageScreen() {
   useFocusReload(reload);
   const restore = useSubmit(async () => api.restoreSubscription(id));
 
-  if (sub.loading && !sub.data) return <Screen title="Gestionar servicio"><Loading /></Screen>;
+  if (sub.loading && !sub.data) return <Screen title="Gestionar servicio"><SkeletonScreen /></Screen>;
   if (sub.error || !sub.data) return <Screen title="Gestionar servicio"><ErrorBox message={sub.error ?? "No se encontró el servicio."} onRetry={sub.reload} /></Screen>;
   const s = sub.data;
   const suspended = s.status === "suspended";
@@ -323,7 +324,7 @@ export function ServicePriceScreen() {
   const ready = !!normalizeMoneyInput(price) && !!from && reason.trim().length > 0;
   const others = (seats.data ?? []).filter((x) => !x.isOwner && !x.endDate);
 
-  if (sub.loading && !sub.data) return <Screen title="Cambiar precio"><Loading /></Screen>;
+  if (sub.loading && !sub.data) return <Screen title="Cambiar precio"><SkeletonScreen /></Screen>;
   return (
     <Screen title="Cambiar precio" subtitle={sub.data ? `${sub.data.name} · hoy ${sub.data.terms ? formatSoles(sub.data.terms.announcedPrice) : "—"}` : undefined}
       footer={<PreviewFooter flow={flow} disabled={!ready} previewLabel="Ver propuesta" confirmLabel="Aplicar precio y cuotas" onConfirm={async () => { if (await flow.confirm()) done(`/service/${id}/manage`); }} />}>
@@ -395,7 +396,7 @@ export function ServiceCalendarScreen() {
   const needsDate = effectiveKind === "shift_renewal" || effectiveKind === "advance_renewal" || effectiveKind === "reactivate";
   const ready = reason.trim().length > 0 && (!needsDate || isIsoDate(date)) && (effectiveKind !== "change_interval" || (Number.isInteger(n) && n >= 1));
 
-  if (sub.loading && !sub.data) return <Screen title="Calendario"><Loading /></Screen>;
+  if (sub.loading && !sub.data) return <Screen title="Calendario"><SkeletonScreen /></Screen>;
   return (
     <Screen title="Calendario" subtitle={sub.data?.name}
       footer={<PreviewFooter flow={flow} disabled={!ready} confirmLabel="Aplicar cambio" onConfirm={async () => { if (await flow.confirm()) done(`/service/${id}/manage`); }} />}>

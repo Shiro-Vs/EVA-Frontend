@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
-import { Button, Card, ErrorBox, Field, Heading, KV, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, ErrorBox, Field, Heading, KV, Notice, Screen, Txt } from "../../components/v1/ui";
 import { useAuth } from "../../context/AuthContext";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
+import { SkeletonList } from "../../components/common/Skeleton";
 
 const NAMES: Record<string, string> = {
   account: "Cuentas", account_entry: "Asientos de cuentas", financial_operation: "Movimientos", contact: "Contactos", subscription: "Servicios", receipt: "Cobros", loan: "Préstamos",
@@ -35,7 +36,7 @@ export function AccountPrivacyScreen() {
       </Card>
 
       <Heading>Eliminar mi cuenta</Heading>
-      {prev.loading && !p ? <Loading /> : prev.error || !p ? <ErrorBox message={prev.error ?? "No se pudo cargar."} onRetry={prev.reload} /> : (
+      {prev.loading && !p ? <SkeletonList /> : prev.error || !p ? <ErrorBox message={prev.error ?? "No se pudo cargar."} onRetry={prev.reload} /> : (
         <>
           <Card outlined>
             <Txt bold>Se eliminaría</Txt>

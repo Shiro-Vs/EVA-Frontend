@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Animated, Easing, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle } from "react-native-svg";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import FillBar from "../../components/common/FillBar";
+import { useReduceMotion } from "../../hooks/useReduceMotion";
 
 const MASK = "S/ ••••";
 
@@ -148,6 +150,7 @@ export default function MonthlyChartCard({
                     fill="none"
                   />
                 ))}
+                <DonutCover size={size} r={r} strokeW={strokeW} circ={circ} color={colors.border} />
               </Svg>
               <View style={{ position: "absolute", alignItems: "center", paddingHorizontal: 14 }}>
                 <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapMedium" }}>Gastado</Text>
@@ -206,6 +209,25 @@ export default function MonthlyChartCard({
   );
 }
 
+let donutShown = false; // el gráfico se dibuja una vez por sesión, no en cada visita
+
+/** Tapa del color de fondo del aro que se retira girando: el gráfico «se llena» sin recalcular sus partes. */
+function DonutCover({ size, r, strokeW, circ, color }: { size: number; r: number; strokeW: number; circ: number; color: string }) {
+  const reduce = useReduceMotion();
+  const [p, setP] = useState(donutShown || reduce ? 1 : 0);
+  useEffect(() => {
+    if (donutShown || reduce) { setP(1); return; }
+    donutShown = true;
+    const v = new Animated.Value(0);
+    const sub = v.addListener(({ value }) => setP(value));
+    const a = Animated.timing(v, { toValue: 1, duration: 480, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    a.start(() => setP(1));
+    return () => { v.removeListener(sub); a.stop(); };
+  }, [reduce]);
+  if (p >= 1) return null;
+  return <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={strokeW + 1} strokeDasharray={`${circ} ${circ}`} strokeDashoffset={-p * circ} rotation={-90} origin={`${size / 2}, ${size / 2}`} fill="none" />;
+}
+
 function TabPill({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const { colors } = useAppTheme();
   return (
@@ -237,9 +259,7 @@ function CompareBar({ label, value, ratio, color }: { label: string; value: stri
         <Text style={{ color: colors.textSecondary, fontSize: 13.5, fontFamily: "AsapSemiBold" }}>{label}</Text>
         <Text style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>{value}</Text>
       </View>
-      <View style={{ height: 11, borderRadius: 6, backgroundColor: colors.border, overflow: "hidden" }}>
-        <View style={{ height: "100%", width: `${pct}%`, borderRadius: 6, backgroundColor: color }} />
-      </View>
+      <FillBar id={`balance:${label}`} pct={pct} color={color} height={11} />
     </View>
   );
 }

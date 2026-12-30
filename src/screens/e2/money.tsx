@@ -7,7 +7,7 @@ import type { Account, SmartCategorySuggestion } from "../../api/types";
 import { ApiError } from "../../api/http";
 import { QuickDate } from "../../components/v1/DatePicker";
 import { AccountPicker, BigMoneyField, CategoryPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Money, Notice, Screen, Txt, SwitchRow } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Money, Notice, Screen, Txt, SwitchRow } from "../../components/v1/ui";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
@@ -25,6 +25,8 @@ import {
   type ExpenseSubtype,
   type IncomeSubtype,
 } from "./InlineQuickForms";
+import { SkeletonScreen } from "../../components/common/Skeleton";
+import { notifySaved } from "../../utils/saved";
 
 const KIND_TEXT: Record<string, string> = { income: "Ingreso", expense: "Gasto", transfer: "Transferencia", opening: "Saldo inicial", adjustment: "Ajuste", reversal: "Reversión" };
 const KIND_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -75,7 +77,7 @@ export function OperationScreen() {
   });
   const reverse = useSubmit(async (key: string) => api.reverseOperation(id, { reason: reason.trim(), ...(date ? { date } : {}) }, key));
 
-  if (op.loading && !op.data) return <Screen title="Movimiento"><Loading /></Screen>;
+  if (op.loading && !op.data) return <Screen title="Movimiento"><SkeletonScreen /></Screen>;
   if (op.error || !op.data) return <Screen title="Movimiento"><ErrorBox message={op.error ?? "No se encontró el movimiento."} onRetry={op.reload} /></Screen>;
   const o = op.data;
   const editable = o.status === "confirmed" && o.kind !== "reversal";
@@ -319,7 +321,7 @@ export function OperationCorrectScreen() {
   const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); flow.invalidate(); };
   useEffect(() => { if (o && from === null && oldFrom) setFrom(oldFrom); if (o && transfer && to === null && oldTo) setTo(oldTo); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [o]);
 
-  if (op.loading && !op.data) return <Screen title="Corregir movimiento"><Loading /></Screen>;
+  if (op.loading && !op.data) return <Screen title="Corregir movimiento"><SkeletonScreen /></Screen>;
   if (op.error || !o) return <Screen title="Corregir movimiento"><ErrorBox message={op.error ?? "No se encontró el movimiento."} onRetry={op.reload} /></Screen>;
   return (
     <Screen title="Corregir movimiento" subtitle={`${KIND_TEXT[o.kind] ?? o.kind} de ${formatSoles(oldAmount)} · ${humanDate(o.occurredOn)}`}
@@ -527,6 +529,7 @@ export function OperationNewScreen() {
             onPress={async () => {
               const r = await create.submit();
               if (r) {
+                notifySaved(`${kind === "income" ? "Ingreso registrado" : kind === "transfer" ? "Transferencia registrada" : "Gasto registrado"} · ${formatSoles(normAmount!)}`, r.id);
                 if (r.budgetImpact && r.budgetImpact.length > 0) {
                   setImpactId(r.id);
                   setImpact(r.budgetImpact);
@@ -780,7 +783,7 @@ export function ReceiptDetailScreen() {
   const [note, setNote] = useState<string | null>(null);
   const save = useSubmit(async () => api.patchReceipt(id, { note: (note ?? "").trim() || null }, rc.data!.version));
 
-  if (rc.loading && !rc.data) return <Screen title="Cobro"><Loading /></Screen>;
+  if (rc.loading && !rc.data) return <Screen title="Cobro"><SkeletonScreen /></Screen>;
   if (rc.error || !rc.data) return <Screen title="Cobro"><ErrorBox message={rc.error ?? "No se encontró el cobro."} onRetry={rc.reload} /></Screen>;
   const r = rc.data;
   const active = r.status === "active";
@@ -877,7 +880,7 @@ export function ReceiptCorrectScreen() {
   const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); flow.invalidate(); };
   useEffect(() => { if (oldAccount && account === null) setAccount(oldAccount); }, [oldAccount, account]);
 
-  if ((rc.loading && !rc.data) || (st.loading && !st.data)) return <Screen title="Corregir cobro"><Loading /></Screen>;
+  if ((rc.loading && !rc.data) || (st.loading && !st.data)) return <Screen title="Corregir cobro"><SkeletonScreen /></Screen>;
   if (rc.error || !r) return <Screen title="Corregir cobro"><ErrorBox message={rc.error ?? "No se encontró el cobro."} onRetry={rc.reload} /></Screen>;
   return (
     <Screen title="Corregir cobro" subtitle={`${formatSoles(r.amount)} · ${humanDate(r.receivedOn)}`}

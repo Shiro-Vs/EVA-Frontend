@@ -5,13 +5,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { BackupMeta, Preferences, Preview, RestorePreview } from "../../api/types";
 import { Choice, usePreviewFlow } from "../../components/v1/forms";
-import { Badge, Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
+import { Badge, Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Notice, Screen, Txt } from "../../components/v1/ui";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate } from "../../utils/dates";
 import { saveAndShare } from "../../utils/files";
 import { formatSoles } from "../../utils/money";
 import { uriToBase64 } from "../e4/shared";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 const KIND: Record<BackupMeta["kind"], string> = { manual: "Manual", auto: "Automático", recovery: "Recuperación", imported: "Importado" };
 const TABLE_NAMES: Record<string, string> = {
@@ -70,7 +71,7 @@ export function BackupsScreen() {
       )}
 
       <Heading>Tus respaldos</Heading>
-      {list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
+      {list.loading && !list.data ? <SkeletonList /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
         <Empty icon="cloud-offline-outline" title="Sin respaldos" text="Crea el primero. Incluye tus datos, no los archivos originales de captura." />
       ) : (list.data ?? []).map((b) => (
         <Card key={b.id} row>
@@ -113,7 +114,7 @@ export function RestoreScreen() {
   const b = meta.data?.find((x) => x.id === id);
   const pv = flow.data as unknown as RestorePreview | null;
 
-  if (meta.loading && !meta.data) return <Screen title="Restaurar"><Loading /></Screen>;
+  if (meta.loading && !meta.data) return <Screen title="Restaurar"><SkeletonScreen /></Screen>;
   if (done) {
     return (
       <Screen title="Restauración lista" footer={<Button title="Volver a respaldos" onPress={() => router.replace("/settings/backups" as never)} />}>

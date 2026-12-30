@@ -8,7 +8,7 @@ import type { Account, OperationItem } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
 import { ReorderableBankCards } from "../../components/v1/ReorderableBankCards";
 import { SelectField } from "../../components/v1/Select";
-import { Button, Chip, Empty, ErrorBox, Loading, Screen, Txt } from "../../components/v1/ui";
+import { Button, Chip, Empty, ErrorBox, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
@@ -16,6 +16,8 @@ import { applyAccountOrder, loadAccountOrder, saveAccountOrder } from "../../uti
 import { humanDate, todayLocalIso } from "../../utils/dates";
 import { getDismissedUncategorized } from "../../utils/dismissedUncategorized";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { SkeletonList } from "../../components/common/Skeleton";
+import FreshHighlight from "../../components/common/FreshHighlight";
 
 const HIDE_KEY = "eva_hide_balances";
 const HIDE_CARD_TIP_KEY = "eva_hide_card_tip_date";
@@ -260,7 +262,7 @@ export default function MoneyScreen() {
           </View>
         )}
       </View>
-      {accounts.loading && !accounts.data ? <Loading /> : accounts.error ? <ErrorBox message={accounts.error} onRetry={accounts.reload} /> : list.length === 0 ? (
+      {accounts.loading && !accounts.data ? <SkeletonList /> : accounts.error ? <ErrorBox message={accounts.error} onRetry={accounts.reload} /> : list.length === 0 ? (
         <Empty icon="wallet-outline" title="Aún no tienes cuentas" text="Crea tu primera cuenta con su saldo actual. No cuenta como ingreso del mes." action={<Button title="Crear cuenta" icon="add" onPress={() => router.push("/account/new" as never)} />} />
       ) : (
         <ReorderableBankCards
@@ -387,7 +389,7 @@ export default function MoneyScreen() {
         </View>
       )}
 
-      {ops.loading && !ops.data ? <Loading /> : ops.error ? <ErrorBox message={ops.error} onRetry={ops.reload} /> : items.length === 0 ? (
+      {ops.loading && !ops.data ? <SkeletonList /> : ops.error ? <ErrorBox message={ops.error} onRetry={ops.reload} /> : items.length === 0 ? (
         <Empty
           icon={debouncedSearch ? "search-outline" : "swap-vertical-outline"}
           title={debouncedSearch ? "Sin resultados" : "Sin movimientos"}
@@ -501,6 +503,7 @@ function OperationRow({ op, first, hidden, accountLabel, onPress }: { op: Operat
   const title = !rawDesc ? (OP_FALLBACK[op.kind] ?? "Movimiento") : LEGACY_REV_RE.test(rawDesc) ? "Reversión de movimiento" : rawDesc;
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, borderTopWidth: first ? 0 : 1, borderTopColor: colors.border, opacity: reversed ? 0.55 : 1 }}>
+      <FreshHighlight operationId={op.id} />
       <Ionicons name={OP_ICON[op.kind] ?? "ellipse-outline"} size={21} color={iconColor} />
       <View style={{ flex: 1, gap: 1 }}>
         <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontFamily: "AsapBold" }}>{title}</Text>

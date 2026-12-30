@@ -4,13 +4,14 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { ExportBody, ExportJob, ExportPreview, SectionId } from "../../api/types";
 import { Choice } from "../../components/v1/forms";
-import { Badge, Button, Card, Chip, Empty, ErrorBox, Heading, KV, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
+import { Badge, Button, Card, Chip, Empty, ErrorBox, Heading, KV, Notice, Screen, Txt } from "../../components/v1/ui";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate } from "../../utils/dates";
 import { saveAndShare } from "../../utils/files";
 import { formatSoles } from "../../utils/money";
 import { initialScope, MultiChoice, ScopeForm } from "../e4/shared";
+import { SkeletonList } from "../../components/common/Skeleton";
 
 function mimeFor(filename: string | null | undefined, format?: "csv" | "xlsx" | "pdf"): string {
   const lower = (filename ?? "").toLowerCase();
@@ -141,7 +142,7 @@ export function ExportScreen() {
       <Button title="Estado de cuenta de un contacto" variant="secondary" icon="person-outline" onPress={() => router.push("/export/contact" as never)} />
 
       <Heading>Recientes</Heading>
-      {recent.loading && !recent.data ? <Loading /> : recent.error ? <ErrorBox message={recent.error} onRetry={recent.reload} /> : (recent.data ?? []).length === 0 ? (
+      {recent.loading && !recent.data ? <SkeletonList /> : recent.error ? <ErrorBox message={recent.error} onRetry={recent.reload} /> : (recent.data ?? []).length === 0 ? (
         <Empty icon="download-outline" title="Sin exportaciones" text="Las que generes quedan 24 horas para descargarlas." />
       ) : (recent.data ?? []).map((j) => (
         <Card key={j.id} row>
@@ -168,7 +169,7 @@ export function ContactStatementExportScreen() {
   });
   return (
     <Screen title="Estado de cuenta" subtitle="Un documento por contacto" footer={<Button title="Descargar" icon="download-outline" busy={go.busy} disabled={!id} onPress={go.submit} />}>
-      {contacts.loading && !contacts.data ? <Loading /> : contacts.error ? <ErrorBox message={contacts.error} onRetry={contacts.reload} /> : (contacts.data ?? []).filter((c) => c.status === "active").length === 0 ? (
+      {contacts.loading && !contacts.data ? <SkeletonList /> : contacts.error ? <ErrorBox message={contacts.error} onRetry={contacts.reload} /> : (contacts.data ?? []).filter((c) => c.status === "active").length === 0 ? (
         <Empty icon="people-outline" title="Sin contactos" text="Agrega primero una persona desde la pestaña Personas." />
       ) : (
         <Card>

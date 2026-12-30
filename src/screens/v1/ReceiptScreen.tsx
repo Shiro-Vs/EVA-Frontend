@@ -4,13 +4,15 @@ import { useLocalSearchParams } from "expo-router";
 import { api, errorMessage, type ReceiptBody } from "../../api/client";
 import type { Charge, ReceiptPreview } from "../../api/types";
 import { Choice } from "../../components/v1/forms";
-import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Notice, Screen, SwitchRow, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Notice, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import { DateInput } from "../../components/v1/DatePicker";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { humanDate, humanRange, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput, suggestAllocation } from "../../utils/money";
+import { SkeletonScreen } from "../../components/common/Skeleton";
+import { notifySaved, operationIdOf } from "../../utils/saved";
 
 export default function ReceiptScreen() {
   const { colors } = useAppTheme();
@@ -71,14 +73,14 @@ export default function ReceiptScreen() {
     return api.createReceipt({ ...body, previewToken: preview.previewToken }, key);
   });
   const done = useDone();
-  const confirm = async () => { if (await save.submit()) done(`/contact/${contactId}`); };
+  const confirm = async () => { const r = await save.submit(); if (r) { notifySaved(`Cobro registrado · ${formatSoles(r.receipt.amount)}`, operationIdOf(r)); done(`/contact/${contactId}`); } };
 
   const issueFor = (id: string) => preview?.issues.find((i) => "obligationId" in i && i.obligationId === id);
   const canConfirm = !!preview?.valid && !!preview.previewToken;
 
   const suggest = () => { if (amountNorm) { setAlloc(suggestAllocation(amountNorm, payables.map((c) => ({ id: c.obligationId, pending: c.pending, dueDate: c.dueDate })))); save.resetKey(); } };
 
-  if ((statement.loading && !statement.data) || (accounts.loading && !accounts.data)) return <Screen title="Registrar cobro"><Loading /></Screen>;
+  if ((statement.loading && !statement.data) || (accounts.loading && !accounts.data)) return <Screen title="Registrar cobro"><SkeletonScreen /></Screen>;
   if (statement.error || accounts.error) return <Screen title="Registrar cobro"><ErrorBox message={(statement.error ?? accounts.error)!} onRetry={() => { void statement.reload(); void accounts.reload(); }} /></Screen>;
 
   return (

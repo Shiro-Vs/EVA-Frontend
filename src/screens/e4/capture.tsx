@@ -6,13 +6,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api, errorMessage } from "../../api/client";
 import type { Preview, Proposal } from "../../api/types";
 import { CategoryPicker, Choice, DateField, MoneyField, OptionalAccountPicker, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Badge, Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Loading, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
+import { Badge, Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate } from "../../utils/dates";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
 import { hhmm, isHHMM, uriToBase64 } from "./shared";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 const MISSING: Record<string, string> = { accountId: "la cuenta", amount: "el importe", occurredOn: "la fecha", currency: "la moneda (solo soles)", toAccountId: "la cuenta de destino" };
 const DOC_STATUS: Record<string, string> = { received: "Recibido", proposed: "Con propuestas", failed: "No se pudo leer", discarded: "Descartado", no_transaction: "Sin movimiento", loan_document: "Documento de préstamo" };
@@ -70,7 +71,7 @@ export function CaptureInboxScreen() {
       </View>
 
       <Heading>Por revisar</Heading>
-      {props.loading && !props.data ? <Loading /> : props.error ? <ErrorBox message={props.error} onRetry={props.reload} /> : pending.length === 0 ? (
+      {props.loading && !props.data ? <SkeletonList /> : props.error ? <ErrorBox message={props.error} onRetry={props.reload} /> : pending.length === 0 ? (
         <Empty icon="mail-open-outline" title="Nada por revisar" text="Sube un comprobante o reenvía un correo a tu dirección de recepción." />
       ) : (
         <>
@@ -109,7 +110,7 @@ export function CaptureInboxScreen() {
 
       <Heading>Tu dirección de recepción</Heading>
       <Card>
-        {addr.data ? <Text selectable style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold" }}>{addr.data.address}</Text> : addr.error ? <Notice tone="err">{addr.error}</Notice> : <Loading />}
+        {addr.data ? <Text selectable style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold" }}>{addr.data.address}</Text> : addr.error ? <Notice tone="err">{addr.error}</Notice> : <SkeletonList />}
         <Txt size={12} muted>Reenvía a esta dirección los comprobantes y estados de cuenta. Si se filtra, rótala: la anterior deja de recibir.</Txt>
         {confirmRotate ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -236,7 +237,7 @@ export function CaptureProposalScreen() {
   const undo = useSubmit(async () => api.undoProposal(id, undoReason.trim()));
   const link = useSubmit(async (_k: string, opId: string) => api.linkProposal(id, opId));
 
-  if (p.loading && !p.data) return <Screen title="Propuesta"><Loading /></Screen>;
+  if (p.loading && !p.data) return <Screen title="Propuesta"><SkeletonScreen /></Screen>;
   if (p.error || !p.data || !form) return <Screen title="Propuesta"><ErrorBox message={p.error ?? "No se encontró la propuesta."} onRetry={p.reload} /></Screen>;
   const x = p.data;
   const pending = x.status === "pending";
@@ -356,7 +357,7 @@ export function CaptureDocumentScreen() {
   const retry = useSubmit(async () => api.retryDocument(id));
   const discard = useSubmit(async () => api.discardDocument(id));
   const delFile = useSubmit(async () => api.deleteDocumentFile(id));
-  if (d.loading && !d.data) return <Screen title="Documento"><Loading /></Screen>;
+  if (d.loading && !d.data) return <Screen title="Documento"><SkeletonScreen /></Screen>;
   if (d.error || !d.data) return <Screen title="Documento"><ErrorBox message={d.error ?? "No se encontró el documento."} onRetry={d.reload} /></Screen>;
   const x = d.data;
   const open = x.proposals.filter((p) => p.status === "pending").length;
@@ -425,7 +426,7 @@ export function CaptureBatchScreen() {
     setResult(r); setStage("done");
   });
 
-  if (props.loading && !props.data) return <Screen title="Aceptar varias"><Loading /></Screen>;
+  if (props.loading && !props.data) return <Screen title="Aceptar varias"><SkeletonScreen /></Screen>;
   if (props.error) return <Screen title="Aceptar varias"><ErrorBox message={props.error} onRetry={props.reload} /></Screen>;
 
   if (stage === "done" && result) {
@@ -489,7 +490,7 @@ export function SenderRulesScreen() {
         {create.error && <Notice tone="err">{create.error}</Notice>}
       </Card>
       <Heading>Reglas</Heading>
-      {rules.loading && !rules.data ? <Loading /> : (rules.data ?? []).length === 0 ? <Empty icon="funnel-outline" title="Sin reglas" text="Crea una para que lo que llegue de un banco ya venga con su cuenta." /> : (rules.data ?? []).map((r) => (
+      {rules.loading && !rules.data ? <SkeletonList /> : (rules.data ?? []).length === 0 ? <Empty icon="funnel-outline" title="Sin reglas" text="Crea una para que lo que llegue de un banco ya venga con su cuenta." /> : (rules.data ?? []).map((r) => (
         <Card key={r.id} row>
           <Txt bold>{r.sender}</Txt>
           <Txt size={12} muted>{[r.accountId ? `Cuenta: ${accounts.data?.find((a) => a.id === r.accountId)?.name ?? ""}` : "", r.categoryId ? `Categoría: ${catName(r.categoryId)}` : ""].filter(Boolean).join(" · ")}</Txt>

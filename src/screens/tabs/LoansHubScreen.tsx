@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { BankLoanListItem, Loan, Receivable } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
-import { Button, Chip, Empty, ErrorBox, Loading, Screen } from "../../components/v1/ui";
+import { Button, Chip, Empty, ErrorBox, Screen } from "../../components/v1/ui";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
@@ -13,6 +13,7 @@ import { useFocusReload } from "../../hooks/useFocusReload";
 import { useHorizontalSwipe } from "../../hooks/useHorizontalSwipe";
 import { humanDate } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { SkeletonList } from "../../components/common/Skeleton";
 
 type LoansTab = "people" | "receivables" | "bank";
 
@@ -191,7 +192,7 @@ export default function LoansHubScreen() {
       </View>
 
       {loading ? (
-        <Loading />
+        <SkeletonList />
       ) : error ? (
         <ErrorBox message={error} onRetry={reload} />
       ) : activeTab === "people" ? (

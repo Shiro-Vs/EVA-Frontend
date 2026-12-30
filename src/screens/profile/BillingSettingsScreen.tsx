@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { api } from "../../api/client";
-import { Button, Card, Field, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Field, Notice, Screen, Txt } from "../../components/v1/ui";
 import { useAuth } from "../../context/AuthContext";
 import { useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 const INT_RE = /^\d+$/;
 
@@ -41,7 +42,7 @@ export default function BillingSettingsScreen() {
     setSaved(true);
   });
 
-  if (!profile) return <Screen title="Ajustes de cobro"><Loading /></Screen>;
+  if (!profile) return <Screen title="Ajustes de cobro"><SkeletonScreen /></Screen>;
   return (
     <Screen title="Ajustes de cobro" footer={<Button title="Guardar ajustes" busy={save.busy} disabled={!valid} onPress={save.submit} />}>
       <Card>

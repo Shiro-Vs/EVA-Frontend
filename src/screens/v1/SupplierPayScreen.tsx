@@ -3,13 +3,15 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { api } from "../../api/client";
 import { Label, MoneyField } from "../../components/v1/forms";
-import { Button, Card, ErrorBox, Loading, Notice, Screen } from "../../components/v1/ui";
+import { Button, Card, ErrorBox, Notice, Screen } from "../../components/v1/ui";
 import { DateInput } from "../../components/v1/DatePicker";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { isIsoDate, todayLocalIso } from "../../utils/dates";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonList } from "../../components/common/Skeleton";
+import { notifySaved, operationIdOf } from "../../utils/saved";
 
 export default function SupplierPayScreen() {
   const { colors } = useAppTheme();
@@ -28,7 +30,7 @@ export default function SupplierPayScreen() {
     return api.paySupplier(cycleId, { accountId, amount: amt, paidOn: date }, key);
   });
   const done = useDone();
-  const save = async () => { if (await pay.submit()) done(`/service/${serviceId}`); };
+  const save = async () => { const r = await pay.submit(); if (r) { notifySaved(`Pago de servicio registrado · ${formatSoles(normalizeMoneyInput(amount) ?? "0.00")}`, operationIdOf(r)); done(`/service/${serviceId}`); } };
 
   const list = (accounts.data ?? []).filter((a) => a.status === "active");
   // Cuenta por defecto: la preferida del servicio si está activa, luego la predeterminada o la primera.
@@ -44,7 +46,7 @@ export default function SupplierPayScreen() {
 
   return (
     <Screen title="Pago al proveedor" footer={<Button title="Registrar pago" onPress={save} busy={pay.busy} disabled={!canPay} />}>
-      {accounts.loading && !accounts.data ? <Loading /> : accounts.error ? <ErrorBox message={accounts.error} onRetry={accounts.reload} /> : (
+      {accounts.loading && !accounts.data ? <SkeletonList /> : accounts.error ? <ErrorBox message={accounts.error} onRetry={accounts.reload} /> : (
         <>
           <Card>
             <Label>Pagado con</Label>

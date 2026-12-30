@@ -5,13 +5,14 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Category, OperationItem } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
-import { Empty, ErrorBox, Loading } from "../../components/v1/ui";
+import { Empty, ErrorBox } from "../../components/v1/ui";
 import { resolveCategoryVisual } from "../../constants/categories";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, shiftIsoDays } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { SkeletonList } from "../../components/common/Skeleton";
 
 const WEEKDAY = ["D", "L", "M", "X", "J", "V", "S"];
 const KIND_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -203,7 +204,7 @@ export function DailyReportView({
       </View>
 
       {!ready && !opsQ.error ? (
-        <Loading />
+        <SkeletonList />
       ) : opsQ.error ? (
         <ErrorBox message={opsQ.error} onRetry={opsQ.reload} />
       ) : (

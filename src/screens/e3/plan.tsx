@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Budget, BudgetStatus } from "../../api/types";
 import { AccountPicker, CategoryPicker, Choice, DateField, MoneyField } from "../../components/v1/forms";
-import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Loading, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -14,6 +14,8 @@ import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
+import FillBar from "../../components/common/FillBar";
 
 const PERIOD: Record<string, string> = { weekly: "semanal", monthly: "mensual", yearly: "anual" };
 
@@ -63,7 +65,7 @@ export function BudgetsScreen() {
   return (
     <Screen title="Presupuestos" subtitle="Son un límite: avisan, nunca bloquean" refreshing={refreshing} onRefresh={onRefresh} footer={<Button title="Nuevo presupuesto" icon="add" onPress={() => router.push("/budgets/new" as never)} />}>
       <Choice value={status} onChange={setStatus} options={[{ id: "active", label: "Activos" }, { id: "archived", label: "Archivados" }]} />
-      {list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
+      {list.loading && !list.data ? <SkeletonList /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
         <Empty icon="pie-chart-outline" title={status === "active" ? "Sin presupuestos" : "Sin presupuestos archivados"} text={status === "active" ? "Crea un límite por categoría o uno general." : "Los presupuestos que archives aparecerán aquí por si quieres restaurarlos."} />
       ) : (list.data ?? []).map((b) => (
         <RowLink key={b.id} onPress={() => router.push(`/budgets/${b.id}` as never)}>
@@ -212,7 +214,7 @@ export function BudgetDetailScreen() {
     try { await Promise.all([b.reload(), hist.reload()]); } finally { setRefreshing(false); }
   };
 
-  if (b.loading && !b.data) return <Screen title="Presupuesto"><Loading /></Screen>;
+  if (b.loading && !b.data) return <Screen title="Presupuesto"><SkeletonScreen /></Screen>;
   if (b.error || !b.data) return <Screen title="Presupuesto"><ErrorBox message={b.error ?? "No se encontró el presupuesto."} onRetry={b.reload} /></Screen>;
   const d: Budget = b.data;
   const effRoll = rollover === null ? (d.rollover ? "yes" : "no") : rollover;
@@ -345,7 +347,7 @@ export function GoalsScreen() {
       ))}
       <Heading>Mis metas</Heading>
       <Choice value={status} onChange={setStatus} options={[{ id: "active", label: "Activas" }, { id: "archived", label: "Archivadas" }]} />
-      {goals.loading && !goals.data ? <Loading /> : goals.error ? <ErrorBox message={goals.error} onRetry={goals.reload} /> : (goals.data ?? []).length === 0 ? (
+      {goals.loading && !goals.data ? <SkeletonList /> : goals.error ? <ErrorBox message={goals.error} onRetry={goals.reload} /> : (goals.data ?? []).length === 0 ? (
         <Empty icon="flag-outline" title={status === "active" ? "Sin metas" : "Sin metas archivadas"} text={status === "active" ? "Crea una meta y reserva dinero que ya tienes en tus cuentas." : "Las metas que archives aparecerán aquí por si quieres restaurarlas."} />
       ) : (goals.data ?? []).map((g) => (
         <RowLink key={g.id} onPress={() => router.push(`/goals/${g.id}` as never)}>
@@ -431,7 +433,7 @@ export function GoalDetailScreen() {
     try { await Promise.all([g.reload(), transfers.reload()]); } finally { setRefreshing(false); }
   };
 
-  if (g.loading && !g.data) return <Screen title="Meta"><Loading /></Screen>;
+  if (g.loading && !g.data) return <Screen title="Meta"><SkeletonScreen /></Screen>;
   if (g.error || !g.data) return <Screen title="Meta"><ErrorBox message={g.error ?? "No se encontró la meta."} onRetry={g.reload} /></Screen>;
   const d = g.data;
   const today = todayLocalIso();
@@ -466,6 +468,7 @@ export function GoalDetailScreen() {
           {d.percent}% · faltan {formatSoles(d.remaining)}
           {d.daysLeft !== null ? (d.daysLeft < 0 ? ` · venció hace ${Math.abs(d.daysLeft)} días` : ` · ${d.daysLeft} días`) : ""}
         </Txt>
+        <FillBar id={`goal:${d.id}`} pct={d.percent} color={d.achieved ? colors.incomeStrong : colors.warningStrong} achieved={d.achieved} />
         {d.note ? <Txt size={13} muted>{d.note}</Txt> : null}
         {d.achieved && <Chip status="paid" label="Meta cumplida" />}
         {d.accounts.map((a) => (

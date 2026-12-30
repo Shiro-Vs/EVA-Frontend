@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { LedgerCharge } from "../../api/types";
 import { AccountPicker, Choice, ContactPicker, DateField, FlowResult, MoneyField, OptionalAccountPicker, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Notice, Screen, Txt } from "../../components/v1/ui";
 import { LoanScreen } from "../e2/contact";
 import { useDialog } from "../../context/DialogContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -12,6 +12,7 @@ import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate } from "../../utils/dates";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 const CONCEPT = { principal: "Capital", interest: "Interés", late_fee: "Mora" } as const;
 
@@ -92,7 +93,7 @@ export function LoanNewScreen() {
 export function LoanRouter() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const loan = useAsync(() => api.loan(id) as Promise<{ engine?: string }>, [id]);
-  if (loan.loading && !loan.data) return <Screen title="Préstamo"><Loading /></Screen>;
+  if (loan.loading && !loan.data) return <Screen title="Préstamo"><SkeletonScreen /></Screen>;
   if (loan.error) return <Screen title="Préstamo"><ErrorBox message={loan.error} onRetry={loan.reload} /></Screen>;
   return loan.data?.engine === "ledger" ? <LedgerLoanScreen /> : <LoanScreen />;
 }
@@ -131,7 +132,7 @@ export function LedgerLoanScreen() {
   const reverse = useSubmit(async (key: string, pid: string) => api.reverseLoanPayment(pid, "Revertido desde la app", key));
   const flow = { pay, payoff, fees, capitalize: cap }[action as "pay"] as typeof pay | undefined;
 
-  if (loanQ.loading && !loanQ.data) return <Screen title="Préstamo"><Loading /></Screen>;
+  if (loanQ.loading && !loanQ.data) return <Screen title="Préstamo"><SkeletonScreen /></Screen>;
   if (loanQ.error || !loanQ.data) return <Screen title="Préstamo"><ErrorBox message={loanQ.error ?? "No se encontró el préstamo."} onRetry={loanQ.reload} /></Screen>;
   const l = loanQ.data;
   const charges: LedgerCharge[] = l.charges;

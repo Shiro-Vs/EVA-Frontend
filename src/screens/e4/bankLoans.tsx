@@ -5,12 +5,13 @@ import { api } from "../../api/client";
 import type { BankChangePreview, BankInstallment, BankLoan, BankPaymentPreview, ChangeKind, LoanFactKey, Preview } from "../../api/types";
 import type { BankChangeBody, BankInstallmentIn, BankPaymentBody } from "../../api/client";
 import { AccountPicker, Choice, DateField, MoneyField, OptionalAccountPicker, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Badge, Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Loading, Notice, RowLink, Screen, Txt, SwitchRow } from "../../components/v1/ui";
+import { Badge, Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Notice, RowLink, Screen, Txt, SwitchRow } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate } from "../../utils/dates";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 const FACT_LABEL: Record<LoanFactKey, string> = {
   principal: "Capital", tea: "TEA", tcea: "TCEA", term_months: "Plazo (meses)", installments_count: "N.º de cuotas", disbursed_on: "Desembolso", first_due_date: "Primer vencimiento",
@@ -36,7 +37,7 @@ export function BankLoansScreen() {
   return (
     <Screen title="Préstamos bancarios" subtitle="Solo datos confirmados por documento o por ti" footer={<Button title="Nuevo préstamo bancario" icon="add" onPress={() => router.push("/bank-loans/new" as never)} />}>
       <Choice value={status} onChange={setStatus} options={[{ id: "active", label: "Activos" }, { id: "closed", label: "Cerrados" }]} />
-      {loans.loading && !loans.data ? <Loading /> : loans.error ? <ErrorBox message={loans.error} onRetry={loans.reload} /> : (loans.data ?? []).length === 0 ? (
+      {loans.loading && !loans.data ? <SkeletonList /> : loans.error ? <ErrorBox message={loans.error} onRetry={loans.reload} /> : (loans.data ?? []).length === 0 ? (
         <Empty icon="business-outline" title={status === "active" ? "Sin préstamos bancarios" : "Sin préstamos cerrados"} text={status === "active" ? "Crea uno y agrégale el cronograma o la hoja resumen (desde la bandeja de captura o a mano)." : "Los préstamos que marques como cerrados aparecerán aquí."} />
       ) : (loans.data ?? []).map((l) => (
         <RowLink key={l.id} onPress={() => router.push(`/bank-loan/${l.id}` as never)}>
@@ -104,7 +105,7 @@ export function BankLoanScreen() {
   });
   const remove = useSubmit(async () => api.deleteBankLoan(id));
 
-  if (q.loading && !q.data) return <Screen title="Préstamo"><Loading /></Screen>;
+  if (q.loading && !q.data) return <Screen title="Préstamo"><SkeletonScreen /></Screen>;
   if (q.error || !q.data) return <Screen title="Préstamo"><ErrorBox message={q.error ?? "No se encontró el préstamo."} onRetry={q.reload} /></Screen>;
   const l: BankLoan = q.data;
   const active = l.status === "active";
@@ -252,7 +253,7 @@ export function BankLoanPayScreen() {
   });
   const t = <T,>(set: (v: T) => void) => (v: T) => { set(v); flow.invalidate(); };
 
-  if (loan.loading && !loan.data) return <Screen title="Registrar pago"><Loading /></Screen>;
+  if (loan.loading && !loan.data) return <Screen title="Registrar pago"><SkeletonScreen /></Screen>;
   if (loan.error || !loan.data) return <Screen title="Registrar pago"><ErrorBox message={loan.error ?? "No se encontró el préstamo."} onRetry={loan.reload} /></Screen>;
   const open = loan.data.installments.filter((i) => i.state !== "paid");
   const ready = !!accountId && !!normalizeMoneyInput(amount) && (paidOn === "" || isIsoDate(paidOn))
@@ -362,7 +363,7 @@ export function BankLoanChangeScreen() {
 
       {mode === "doc" ? (
         <Card>
-          {!docParam && (docs.loading && !docs.data ? <Loading /> : (docs.data ?? []).length === 0
+          {!docParam && (docs.loading && !docs.data ? <SkeletonList /> : (docs.data ?? []).length === 0
             ? <Notice tone="info">No hay documentos de préstamo por asociar. Súbelos desde la bandeja de captura.</Notice>
             : <Choice label="Documento" value={documentId} onChange={(v) => { setDocumentId(v); inv(); }} options={(docs.data ?? []).map((d) => ({ id: d.id, label: d.filename ?? d.subject ?? humanDate(d.receivedAt.slice(0, 10)) }))} />)}
           <Choice label="Qué tipo de documento es" value={kind} onChange={(v) => { setKind(v); inv(); }} options={[{ id: "summary", label: "Hoja resumen", hint: "condiciones" }, { id: "schedule", label: "Cronograma", hint: "cuotas" }, { id: "statement", label: "Estado de cuenta", hint: "saldo" }]} />
