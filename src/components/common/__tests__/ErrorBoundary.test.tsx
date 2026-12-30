@@ -10,6 +10,7 @@ const mockBack = jest.fn();
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }), usePathname: () => "/rules/1" }));
 jest.mock("expo-splash-screen", () => ({ hideAsync: jest.fn(async () => {}) }));
+jest.mock("react-native-safe-area-context", () => ({ SafeAreaInsetsContext: jest.requireActual("react").createContext(null) }));
 jest.mock("expo-updates", () => ({ updateId: "act-1" }));
 jest.mock("../../../hooks/useAppTheme", () => ({ useAppTheme: () => ({ colors: {} }) }));
 jest.mock("../../../api/client", () => ({ errorMessage: (e: Error) => e.message, api: {} }));
@@ -33,7 +34,7 @@ afterEach(async () => { await act(async () => tree.unmount()); jest.restoreAllMo
 describe("pantalla de error", () => {
   it("solo cae la pantalla que falla y Reintentar la recupera", async () => {
     await mount(<>{guardScreen({ children: <Fragile /> })}{guardScreen({ children: <Text>otra pantalla</Text> })}</>);
-    expect(texts()).toEqual(expect.arrayContaining(["Algo salió mal aquí", "otra pantalla"]));
+    expect(texts()).toEqual(expect.arrayContaining(["Algo salió mal", "otra pantalla"]));
     broken = false;
     await tap("Reintentar");
     expect(texts()).toEqual(["contenido", "otra pantalla"]);
@@ -52,10 +53,10 @@ describe("pantalla de error", () => {
     await mount(guardScreen({ children: <Fragile /> }));
     expect(sendSuggestion).not.toHaveBeenCalled();
     sendSuggestion.mockRejectedValueOnce(new Error("Sin conexión"));
-    await tap("Enviar reporte del error");
+    await tap("Enviar");
     expect(texts()).toContain("Sin conexión");
-    await tap("Enviar reporte del error");
-    expect(texts()).toContain("Reporte enviado. ¡Gracias!");
+    await tap("Enviar");
+    expect(texts()).toContain("Reporte enviado");
     const sent = sendSuggestion.mock.calls[1][0];
     expect(sent.kind).toBe("problem");
     expect(sent.message).toContain("/rules/1");
@@ -66,7 +67,7 @@ describe("pantalla de error", () => {
   it("el último recurso se muestra sin ningún contexto de la app", async () => {
     const retry = jest.fn(async () => {});
     await mount(<RootErrorBoundary error={new Error("sesión rota")} retry={retry} />);
-    expect(texts()).toContain("Algo salió mal aquí");
+    expect(texts()).toContain("Algo salió mal");
     await tap("Reintentar");
     expect(retry).toHaveBeenCalled();
   });
