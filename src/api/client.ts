@@ -270,6 +270,7 @@ export const api = {
   backups: async () => (await get<{ items: T.BackupMeta[] }>("/backups")).items,
   createBackup: (note?: string) => post<T.BackupMeta>("/backups", note ? { note } : {}),
   deleteBackup: (id: string) => post<{ id: string; deleted: boolean; note: string }>(`/backups/${id}/delete`),
+  documentFile: (id: string) => requestBytes(`/capture/documents/${id}/file`),
   downloadBackup: (id: string) => requestBytes(`/backups/${id}/download`),
   importBackup: (contentBase64: string) => post<T.BackupMeta>("/backups/import", { contentBase64 }),
   previewRestore: (id: string, mode: "replace" | "merge") => post<T.RestorePreview>(`/backups/${id}/restore/preview`, { mode }),

@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { AppState, Linking, Switch, View } from "react-native";
-import { useRouter } from "expo-router";
+import { AppState, Linking, View } from "react-native";
 import { api } from "../../api/client";
-import type { CardId, DashboardCard, LeadKind, Preferences } from "../../api/types";
+import type { CardId, LeadKind, Preferences } from "../../api/types";
 import { Choice } from "../../components/v1/forms";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Heading, KV, Notice, RowLink, Screen, Txt, SwitchRow } from "../../components/v1/ui";
+import { Badge, Button, Card, ErrorBox, Field, Heading, Notice, Screen, Txt, SwitchRow } from "../../components/v1/ui";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
-import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate } from "../../utils/dates";
-import { formatSoles } from "../../utils/money";
 import { MultiChoice } from "../e4/shared";
 import { useLock } from "../../security/LockGate";
 import { permissionStatus, requestPermission, scheduledCount, syncReminders, type Permission } from "../../notifications/scheduler";
@@ -21,94 +18,31 @@ function Row({ label, value, onChange, hint }: { label: string; value: boolean; 
   return <SwitchRow label={label} hint={hint} value={value} onValueChange={onChange} />;
 }
 
-// ───────────────────────── Menú de ajustes ─────────────────────────
+// ───────────────────────── Qué mostrar en Inicio ─────────────────────────
 
-export function SettingsMenuScreen() {
-  const router = useRouter();
-  const items: Array<[string, string, string]> = [
-    ["Panel", "Las tarjetas que eliges, en el orden que quieras", "/panel"],
-    ["Tarjetas del panel", "Elegir y ordenar", "/settings/dashboard"],
-    ["Avisos y recordatorios", "Qué avisar, cuándo y con qué detalle", "/settings/notifications"],
-    ["PIN y huella", "Bloquear la app en este teléfono", "/settings/lock"],
-    ["Bloqueo y captura", "Bloqueo automático, revisión de propuestas y duplicados", "/settings/general"],
-    ["Respaldos", "Copias, restaurar y exportar", "/settings/backups"],
-    ["Resumen mensual", "Flujo de dinero, resultado, versiones y PDF", "/reports"],
-    ["Exportar", "CSV, Excel y PDF con lo que elijas", "/export"],
-    ["Cuenta y privacidad", "Eliminar mi cuenta y mis datos", "/settings/account"],
-  ];
-  return (
-    <Screen title="Ajustes" back={false}>
-      {items.map(([t, s, to]) => <RowLink key={to} onPress={() => router.push(to as never)}><View style={{ flex: 1 }}><Txt bold>{t}</Txt><Txt size={12} muted>{s}</Txt></View></RowLink>)}
-    </Screen>
-  );
-}
-
-// ───────────────────────── Panel ─────────────────────────
-
-const list = (n: number, f: (i: number) => React.ReactNode) => Array.from({ length: n }, (_, i) => f(i));
-
-function CardView({ c }: { c: DashboardCard }) {
-  const router = useRouter();
-  const d = c.data;
-  switch (c.id) {
-    case "accounts_balance": return <>{(d.accounts as any[]).map((a) => <KV key={a.id} label={a.name} value={formatSoles(a.balance)} />)}<KV label="Total" value={formatSoles(d.net)} strong /></>;
-    case "credit_debt": return <>{(d.cards as any[]).length === 0 ? <Txt size={13} muted>Sin tarjetas.</Txt> : (d.cards as any[]).map((a) => <KV key={a.id} label={a.name} value={formatSoles(a.debt)} />)}</>;
-    case "period_flow": return <><KV label="Ingresos" value={formatSoles(d.income)} /><KV label="Gastos" value={formatSoles(d.consumption)} /><KV label="Resultado" value={formatSoles(d.net)} strong /></>;
-    case "budgets": return <>{(d.budgets as any[]).length === 0 ? <Txt size={13} muted>Sin presupuestos.</Txt> : (d.budgets as any[]).map((b) => <KV key={b.id} label={b.name} value={`${b.percent ?? 0} %${b.exceeded ? " · superado" : ""}`} />)}</>;
-    case "goals": return <><KV label="Total en cuentas" value={formatSoles(d.totals.total)} /><KV label="Reservado" value={formatSoles(d.totals.reserved)} /><KV label="Libre" value={formatSoles(d.totals.free)} strong /></>;
-    case "renewals": return <>{(d.items as any[]).length === 0 ? <Txt size={13} muted>Nada por renovar en 14 días.</Txt> : (d.items as any[]).map((r) => <KV key={r.subscriptionId} label={`${r.name} · ${humanDate(r.renewsOn)}`} value={formatSoles(r.price)} />)}</>;
-    case "pending_collections": return <><KV label="Por cobrar" value={formatSoles(d.pending)} strong /><KV label="Vencido" value={formatSoles(d.overdue)} /><KV label="Personas" value={String(d.debtors)} /></>;
-    case "loans": return <><KV label="Prestado por cobrar" value={formatSoles(d.ledger.lentPending)} /><KV label="Recibido por pagar" value={formatSoles(d.ledger.borrowedPending)} />{(d.bankLoans.nextInstallments as any[]).map((b) => <KV key={`${b.loanId}${b.number}`} label={`${b.name} · cuota ${b.number} · ${humanDate(b.dueDate)}`} value={formatSoles(b.remaining)} />)}</>;
-    case "capture_pending": return (
-      <>
-        <KV label="Propuestas por aceptar (no afectan saldo)" value={String(d.pendingProposals)} />
-        <KV label="Aceptadas por clasificar (sí afectan)" value={String(d.acceptedToClassify)} />
-        {d.failedDocuments > 0 && <KV label="Documentos que no se pudieron leer" value={String(d.failedDocuments)} />}
-        {d.loanDocuments > 0 && <KV label="Documentos de préstamo por asociar" value={String(d.loanDocuments)} />}
-        <Button title="Abrir la bandeja" variant="secondary" onPress={() => router.push("/capture" as never)} />
-      </>
-    );
-    case "upcoming_payments": return <>{(d.items as any[]).length === 0 ? <Txt size={13} muted>Sin pagos próximos.</Txt> : (d.items as any[]).map((i) => <KV key={`${i.type}${i.id}`} label={`${i.name} · ${humanDate(i.dueDate)}`} value={formatSoles(i.amount)} />)}</>;
-    default: return null;
-  }
-}
-
-export function PanelScreen() {
-  const router = useRouter();
-  const dash = useAsync(() => api.dashboard(), []);
-  useFocusReload(dash.reload);
-  return (
-    <Screen title="Panel" subtitle={dash.data ? `Al ${humanDate(dash.data.asOf)}` : undefined} right={<Button title="Editar" variant="secondary" size="compact" onPress={() => router.push("/settings/dashboard" as never)} />}>
-      {dash.loading && !dash.data ? <SkeletonList /> : dash.error || !dash.data ? <ErrorBox message={dash.error ?? "No se pudo cargar el panel."} onRetry={dash.reload} /> : dash.data.cards.length === 0 ? (
-        <Empty icon="grid-outline" title="Sin tarjetas" text="Elige qué mostrar en «Tarjetas del panel»." />
-      ) : dash.data.cards.map((c) => <Card key={c.id}><Txt bold>{c.title}</Txt><CardView c={c} /></Card>)}
-    </Screen>
-  );
-}
+/** Lo que se puede encender o apagar en Inicio (campanita, próximos vencimientos y presupuestos). Lo demás es fijo. */
+const HOME_CARDS: Array<{ id: CardId; title: string; hint: string }> = [
+  { id: "pending_collections", title: "Cobros pendientes", hint: "Cuánto te deben y qué está vencido" },
+  { id: "upcoming_payments", title: "Próximos pagos", hint: "Recurrentes, tarjetas y cuotas del banco" },
+  { id: "renewals", title: "Próximas renovaciones", hint: "Servicios que se renuevan pronto" },
+  { id: "budgets", title: "Presupuestos", hint: "Cuánto llevas usado y aviso al acercarte al límite" },
+  { id: "capture_pending", title: "Por revisar", hint: "Comprobantes y movimientos sin categoría" },
+];
 
 export function DashboardSettingsScreen() {
   const prefs = useAsync(() => api.preferences(), []);
   const [cards, setCards] = useState<Array<{ id: CardId; enabled: boolean }> | null>(null);
-  const [titles, setTitles] = useState<Record<string, string>>({});
-  const dash = useAsync(() => api.dashboard(), []);
   useEffect(() => { if (prefs.data) setCards(prefs.data.dashboard.cards); }, [prefs.data]);
-  useEffect(() => { if (dash.data) setTitles(Object.fromEntries(dash.data.available.map((a) => [a.id, a.title]))); }, [dash.data]);
   const [saved, setSaved] = useState(false);
   const save = useSubmit(async () => { await api.savePreferences({ dashboard: { cards: cards! } }); setSaved(true); });
-  const move = (i: number, d: number) => setCards((cs) => { if (!cs) return cs; const n = [...cs]; const j = i + d; if (j < 0 || j >= n.length) return cs; [n[i], n[j]] = [n[j]!, n[i]!]; setSaved(false); return n; });
-  if (!cards) return <Screen title="Tarjetas del panel">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <SkeletonList />}</Screen>;
+  if (!cards) return <Screen title="Qué mostrar en Inicio">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <SkeletonList />}</Screen>;
   return (
-    <Screen title="Tarjetas del panel" subtitle="Activa las que quieras y ordénalas" footer={<Button title="Guardar" busy={save.busy} onPress={save.submit} />}>
-      {cards.map((c, i) => (
-        <Card key={c.id} row>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Switch value={c.enabled} accessibilityLabel={`Mostrar ${titles[c.id] ?? c.id}`} onValueChange={(v) => { setCards(cards.map((x) => (x.id === c.id ? { ...x, enabled: v } : x))); setSaved(false); }} />
-            <Txt style={{ flex: 1 }} bold>{titles[c.id] ?? c.id}</Txt>
-            <Button title="↑" variant="secondary" size="small" disabled={i === 0} onPress={() => move(i, -1)} />
-            <Button title="↓" variant="secondary" size="small" disabled={i === cards.length - 1} onPress={() => move(i, 1)} />
-          </View>
-        </Card>
-      ))}
+    <Screen title="Qué mostrar en Inicio" subtitle="Tus cuentas y el resumen del mes siempre están" footer={<Button title="Guardar" busy={save.busy} onPress={save.submit} />}>
+      <Card>
+        {HOME_CARDS.filter((h) => cards.some((c) => c.id === h.id)).map((h) => (
+          <Row key={h.id} label={h.title} hint={h.hint} value={cards.some((c) => c.id === h.id && c.enabled)} onChange={(v) => { setCards(cards.map((x) => (x.id === h.id ? { ...x, enabled: v } : x))); setSaved(false); }} />
+        ))}
+      </Card>
       {saved && <Notice tone="ok">Guardado.</Notice>}
       {save.error && <Notice tone="err">{save.error}</Notice>}
     </Screen>

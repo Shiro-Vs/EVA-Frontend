@@ -8,7 +8,10 @@ import MoneyDecisionDialog from "../../components/common/MoneyDecisionDialog";
 import type { MoneyAnswer, MoneyQuestion } from "../../api/moneyDecision";
 import { AccountPicker, CategoryPicker } from "../../components/v1/forms";
 import { shiftIsoDays, todayLocalIso } from "../../utils/dates";
+import { saveAndShare } from "../../utils/files";
 import { OperationNewScreen } from "../e2/money";
+import { ReceivableDetailScreen } from "../e3/receivables";
+import { OriginalFile, originalName } from "../e4/OriginalFile";
 import { MonthlyReportScreen } from "../e5/reports";
 
 jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
@@ -27,6 +30,9 @@ jest.mock("../../hooks/useAppTheme", () => {
   return { useAppTheme: () => ({ colors: deep, fonts: { family: {} }, isDark: false }) };
 });
 jest.mock("../../context/ModulesContext", () => ({ useModules: () => ({ modules: { services: true, people: true, loans: true, plan: true } }) }));
+jest.mock("../../context/DialogContext", () => ({ useDialog: () => ({}) }));
+jest.mock("../../notifications/scheduler", () => ({ syncReminders: jest.fn(async () => {}) }));
+jest.mock("../../utils/files", () => ({ ...jest.requireActual("../../utils/files"), saveAndShare: jest.fn(async () => {}) }));
 jest.mock("../../api/client", () => ({ errorMessage: (e: Error) => e.message, api: {} }));
 jest.mock("../../api/http", () => ({ ...jest.requireActual("../../api/http"), fromCache: jest.fn(async () => null) }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -210,5 +216,62 @@ describe("Selector de categoría según gasto o ingreso", () => {
     const a = await mount("sueldo", "expense");
     expect(a.value).toBe("sueldo");
     expect(texts().join("|")).toContain("«Sueldo» es solo de ingresos: elige otra.");
+  });
+});
+
+describe("Fecha de cobro de una cuenta por cobrar", () => {
+  const base = { id: "r1", concept: "Logo", counterpartyName: "Ana", status: "open", amount: "120.00", paid: "0.00", pending: "120.00", earnedOn: "2026-05-10", dueDate: null as string | null, remindDaysBefore: null as number | null, payments: [] };
+  const mount = async (over: Partial<typeof base> = {}) => {
+    mocked.accounts = jest.fn(async () => []);
+    mocked.receivable = jest.fn(async () => ({ ...base, ...over }));
+    mocked.updateReceivable = jest.fn(async () => ({}));
+    await act(async () => { tree = create(<ReceivableDetailScreen />); });
+  };
+  const setDate = async (v: string) => { await act(async () => { tree.root.findAll((n) => n.props.label === "Fecha de cobro" && typeof n.props.onChange === "function")[0]!.props.onChange(v); }); };
+
+  it("se puede poner después de creada, con aviso un día antes", async () => {
+    await mount();
+    expect(texts()).toContain("Sin fecha");
+    await tap("Poner fecha de cobro");
+    await setDate("2026-06-01");
+    await tap("Guardar");
+    expect(mocked.updateReceivable!.mock.calls[0]).toEqual([undefined, { dueDate: "2026-06-01", remindDaysBefore: 1 }]);
+  });
+
+  it("no deja una fecha anterior a la registrada", async () => {
+    await mount();
+    await tap("Poner fecha de cobro");
+    await setDate("2026-05-09");
+    expect(texts()).toContain("No puede ser anterior a la fecha registrada.");
+    expect(tree.root.findAll((n) => n.props.title === "Guardar")[0]!.props.disabled).toBe(true);
+  });
+
+  it("quitar la fecha quita también el aviso, y un fallo al guardar se ve", async () => {
+    await mount({ dueDate: "2026-06-01", remindDaysBefore: 3 });
+    mocked.updateReceivable = jest.fn(async () => { throw new Error("Sin conexión"); });
+    await tap("Cambiar fecha o aviso");
+    await setDate("");
+    await tap("Guardar");
+    expect(mocked.updateReceivable!.mock.calls[0][1]).toEqual({ dueDate: null, remindDaysBefore: null });
+    expect(texts()).toContain("Sin conexión");
+  });
+});
+
+describe("Ver el comprobante original", () => {
+  const bytes = new Uint8Array([1, 2, 3]);
+  beforeEach(() => { (saveAndShare as jest.Mock).mockClear(); mocked.documentFile = jest.fn(async () => ({ bytes, filename: null })); });
+
+  it("la foto se abre dentro de la app", async () => {
+    await act(async () => { tree = create(<OriginalFile doc={{ id: "d1", filename: "yape.jpg", mime: "image/jpeg" }} />); });
+    await tap("Ver la foto original");
+    expect(tree.root.findAll((n) => n.props.source?.uri === "data:image/jpeg;base64,AQID").length).toBeGreaterThan(0);
+    expect(saveAndShare).not.toHaveBeenCalled();
+  });
+
+  it("el PDF se entrega con un nombre válido", async () => {
+    await act(async () => { tree = create(<OriginalFile doc={{ id: "d1", filename: null, mime: "application/pdf" }} />); });
+    await tap("Abrir el archivo original");
+    expect(saveAndShare).toHaveBeenCalledWith(bytes, "comprobante.pdf", "application/pdf");
+    expect(originalName({ filename: "a/b:c.pdf", mime: "application/pdf" })).toBe("a_b_c.pdf");
   });
 });

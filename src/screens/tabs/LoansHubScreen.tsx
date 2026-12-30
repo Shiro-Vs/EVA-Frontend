@@ -1,9 +1,9 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
-import type { BankLoanListItem, Loan, Receivable } from "../../api/types";
+import type { BankLoanListItem, Loan } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
 import { Button, Chip, Empty, ErrorBox, Screen } from "../../components/v1/ui";
 import { useModules } from "../../context/ModulesContext";
@@ -39,12 +39,14 @@ export default function LoansHubScreen() {
   const router = useRouter();
   const [tab, setTab] = useState<LoansTab>(modules.people ? "people" : "receivables");
   const [refreshing, setRefreshing] = useState(false);
+  const asked = useLocalSearchParams<{ tab?: string }>().tab;
+  useEffect(() => { if (asked === "people" || asked === "receivables" || asked === "bank") setTab(asked); }, [asked]);
 
   const tabOrder: LoansTab[] = modules.people ? ["people", "receivables", "bank"] : ["receivables", "bank"];
   const activeTab: LoansTab = tabOrder.includes(tab) ? tab : tabOrder[0]!;
 
   const loansQ = useAsync(() => (modules.people ? api.loans() : Promise.resolve<Loan[]>([])), [modules.people], { cached: true });
-  const recQ = useAsync(() => api.receivables().catch(() => [] as Receivable[]), [], { cached: true });
+  const recQ = useAsync(() => api.receivables(), [], { cached: true });
   const bankQ = useAsync(() => api.bankLoans(), [], { cached: true });
 
   const reload = useCallback(() => {
@@ -98,7 +100,7 @@ export default function LoansHubScreen() {
   );
 
   const loading = (modules.people && loansQ.loading && !loansQ.data) || (recQ.loading && !recQ.data) || (bankQ.loading && !bankQ.data);
-  const error = (modules.people ? loansQ.error : null) ?? bankQ.error;
+  const error = (modules.people ? loansQ.error : null) ?? recQ.error ?? bankQ.error;
 
   const newRoute = activeTab === "bank" ? "/bank-loans/new" : activeTab === "receivables" ? "/receivables/new" : "/loans/new";
 

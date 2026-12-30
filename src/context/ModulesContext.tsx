@@ -58,6 +58,7 @@ interface ModulesContextValue {
   modules: ModulesPreferences;
   preset: ModulePresetId;
   loaded: boolean;
+  /** Guarda en el servidor y luego aplica. Si no se pudo guardar, no cambia nada y lanza el error. */
   updateModules: (next: ModulesPreferences) => Promise<void>;
   refreshModules: () => Promise<void>;
 }
@@ -105,13 +106,9 @@ export function ModulesProvider({ children }: { children: React.ReactNode }) {
 
   const updateModules = useCallback(async (next: ModulesPreferences) => {
     const clean = normalizeModules(next);
+    await api.savePreferences({ modules: clean });
     setModules(clean);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(clean)).catch(() => {});
-    try {
-      await api.savePreferences({ modules: clean });
-    } catch {
-      // Si el backend aún está desplegando o sin red, queda aplicado localmente y se sincronizará luego.
-    }
   }, []);
 
   const preset = useMemo(() => detectModulePreset(modules), [modules]);

@@ -86,7 +86,6 @@ function RootLayoutContent() {
             <Stack.Screen name="classify" />
             <Stack.Screen name="contacts" />
             <Stack.Screen name="finance" />
-            <Stack.Screen name="panel" />
             <Stack.Screen name="account/new" />
             <Stack.Screen name="account/[id]/index" />
             <Stack.Screen name="account/[id]/edit" />

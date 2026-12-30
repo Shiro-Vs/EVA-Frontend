@@ -12,6 +12,7 @@ import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate } from "../../utils/dates";
 import { formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { OriginalFile } from "./OriginalFile";
 import { hhmm, isHHMM, uriToBase64 } from "./shared";
 import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
@@ -366,6 +367,7 @@ export function CaptureDocumentScreen() {
         <KV label="Tamaño" value={`${Math.max(1, Math.round(x.sizeBytes / 1024))} KB`} />
         <KV label="Original guardado" value={x.hasFile ? "Sí" : "No"} />
         <KV label="Intentos de lectura" value={String(x.attempts)} />
+        {x.hasFile && <OriginalFile key={x.id} doc={x} />}
       </Card>
       {x.error && <Notice tone="err">{x.error.detail ?? x.error.code}</Notice>}
       {x.status === "no_transaction" && <Notice tone="info">La IA no encontró un movimiento en este documento (por ejemplo, publicidad).</Notice>}
