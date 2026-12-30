@@ -16,7 +16,7 @@ import { resolveCategoryVisual } from "../../constants/categories";
 // exige la API (docs 13); el aspecto se afinará después.
 
 export function Label({ children }: { children: React.ReactNode }) {
-  return <Txt size={11} muted style={{ marginBottom: 6, marginLeft: 4, textTransform: "uppercase", letterSpacing: 1.2, fontFamily: "AsapSemiBold" }}>{children}</Txt>;
+  return <Txt size={13} muted style={{ marginBottom: 6, fontFamily: "AsapSemiBold" }}>{children}</Txt>;
 }
 
 /** Selección única con chips. */

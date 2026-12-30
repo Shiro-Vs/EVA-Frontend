@@ -145,7 +145,7 @@ export function BankLoanScreen() {
 
       <Heading>Calendario</Heading>
       {l.installments.length === 0 ? <Empty icon="calendar-outline" title="Sin calendario" text="Agrega el cronograma por documento o a mano. Lo que no esté confirmado no se muestra." /> : l.installments.map((i) => (
-        <Card key={i.id} outlined>
+        <Card key={i.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Txt bold>Cuota {i.number} · vence {humanDate(i.dueDate)}</Txt>
@@ -164,7 +164,7 @@ export function BankLoanScreen() {
 
       <Heading>Pagos</Heading>
       {l.payments.length === 0 ? <Txt size={13} muted>Sin pagos registrados.</Txt> : l.payments.map((p) => (
-        <Card key={p.id} outlined>
+        <Card key={p.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Txt bold>{formatSoles(p.amount)} · {humanDate(p.paidOn)}</Txt>
@@ -187,7 +187,7 @@ export function BankLoanScreen() {
         <>
           <Heading>Historial de documentos</Heading>
           {l.documents.map((d) => (
-            <Card key={d.id} outlined>
+            <Card key={d.id} row>
               <Txt bold>{KIND_LABEL[d.kind]}{d.documentId ? "" : " (manual)"}</Txt>
               <Txt size={12} muted>{humanDate(d.confirmedAt.slice(0, 10))} · {d.summary.facts.length} {d.summary.facts.length === 1 ? "dato" : "datos"} y {d.summary.installments.length} {d.summary.installments.length === 1 ? "cuota" : "cuotas"} actualizados{d.summary.warnings.length ? " · confirmado con advertencias" : ""}</Txt>
             </Card>

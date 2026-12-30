@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../api/client";
 import type { Account, BankLoanListItem, Contact, Loan, Subscription } from "../../api/types";
 import { AccountPicker, DateField, MoneyField } from "../../components/v1/forms";
-import { Button, Card, Field, Loading, Notice, Txt } from "../../components/v1/ui";
+import { Button, Field, Loading, Notice, Txt } from "../../components/v1/ui";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
@@ -143,11 +143,11 @@ export function InlineServicePay({ onDone }: { onDone: () => void }) {
       )}
 
       {selected && !selected.currentCyclePaid && (
-        <Card>
+        <View style={{ gap: 12 }}>
           <AccountPicker label="Pagado con" value={accountId} onChange={(v) => { setAccountId(v); submit.resetKey(); }} />
           <MoneyField label="Importe cobrado" value={amount} onChange={(v) => { setAmount(v); submit.resetKey(); }} />
           <DateField label="Fecha (hoy si la dejas vacía)" value={date} optional onChange={(v) => { setDate(v); submit.resetKey(); }} />
-        </Card>
+        </View>
       )}
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
@@ -227,11 +227,11 @@ export function InlineCardPay({ onDone }: { onDone: () => void }) {
       </View>
 
       {selectedCard && (
-        <Card>
+        <View style={{ gap: 12 }}>
           <AccountPicker label="Pagas desde" value={fromId} onChange={(v) => { setFromId(v); submit.resetKey(); }} exclude={cardId} excludeTypes={["credit"]} />
           <MoneyField label="Importe a pagar" value={amount} onChange={(v) => { setAmount(v); submit.resetKey(); }} />
           <DateField label="Fecha (hoy si la dejas vacía)" value={date} optional onChange={(v) => { setDate(v); submit.resetKey(); }} />
-        </Card>
+        </View>
       )}
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
@@ -378,11 +378,11 @@ export function InlineLoanExpense({ onDone }: { onDone: () => void }) {
       )}
 
       {((activeSource === "person" && selectedLoan) || (activeSource === "bank" && selectedBank)) && (
-        <Card>
+        <View style={{ gap: 12 }}>
           <AccountPicker label="Sale de la cuenta" value={accountId} onChange={(v) => { setAccountId(v); submit.resetKey(); }} />
           <MoneyField label="Importe del pago" value={amount} onChange={(v) => { setAmount(v); submit.resetKey(); }} />
           <DateField label="Fecha (hoy si la dejas vacía)" value={date} optional onChange={(v) => { setDate(v); submit.resetKey(); }} />
-        </Card>
+        </View>
       )}
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
@@ -484,7 +484,7 @@ export function InlineContactReceipt({ onDone }: { onDone: () => void }) {
       </View>
 
       {contactId && (
-        <Card>
+        <View style={{ gap: 12 }}>
           <AccountPicker label="Entró a la cuenta" value={accountId} onChange={(v) => { setAccountId(v); submit.resetKey(); }} excludeTypes={["credit"]} />
           <MoneyField label="Importe recibido" value={amount} onChange={(v) => { setAmount(v); submit.resetKey(); }} />
           <DateField label="Fecha (hoy si la dejas vacía)" value={date} optional onChange={(v) => { setDate(v); submit.resetKey(); }} />
@@ -496,7 +496,7 @@ export function InlineContactReceipt({ onDone }: { onDone: () => void }) {
                 : "Sin cargos pendientes: el importe quedará guardado como saldo a favor de esta persona."}
             </Txt>
           )}
-        </Card>
+        </View>
       )}
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
@@ -572,11 +572,11 @@ export function InlineLoanIncome({ onDone }: { onDone: () => void }) {
       </View>
 
       {selected && (
-        <Card>
+        <View style={{ gap: 12 }}>
           <AccountPicker label="Entró a la cuenta" value={accountId} onChange={(v) => { setAccountId(v); submit.resetKey(); }} excludeTypes={["credit"]} />
           <MoneyField label="Importe recibido" value={amount} onChange={(v) => { setAmount(v); submit.resetKey(); }} />
           <DateField label="Fecha (hoy si la dejas vacía)" value={date} optional onChange={(v) => { setDate(v); submit.resetKey(); }} />
-        </Card>
+        </View>
       )}
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}

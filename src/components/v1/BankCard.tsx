@@ -205,7 +205,7 @@ export function BankCardCustomizer({
       </View>
 
       <View style={{ gap: 6 }}>
-        <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
+        <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
           Color de la tarjeta
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
@@ -268,7 +268,7 @@ export function BankCardCustomizer({
       </View>
 
       <View style={{ gap: 6 }}>
-        <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1.2, marginLeft: 4 }}>
+        <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapSemiBold" }}>
           Acabado
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

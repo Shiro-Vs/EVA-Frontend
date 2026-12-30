@@ -103,7 +103,7 @@ export function QuickDate({ value, onChange }: { value: string; onChange: (iso: 
   ];
   return (
     <View style={{ marginBottom: 4 }}>
-      <Text style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 6, marginLeft: 4, color: colors.textSecondary, fontFamily: "AsapSemiBold" }}>Fecha</Text>
+      <Text style={{ fontSize: 13, marginBottom: 6, color: colors.textSecondary, fontFamily: "AsapSemiBold" }}>Fecha</Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {chips.map((c) => (
           <TouchableOpacity key={c.id} onPress={c.press} accessibilityRole="button" accessibilityState={{ selected: c.on }} accessibilityLabel={c.id === "other" && isOther ? `Fecha: ${c.label}. Cambiar` : c.label}

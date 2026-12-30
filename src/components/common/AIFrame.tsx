@@ -5,7 +5,7 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { AI_GRADIENT } from "./GeminiMark";
 
 /** Marco con el degradado de la IA (azul → violeta → rosa) y un fondo apenas teñido: lo que «habla» la IA se ve distinto de lo demás. */
-export default function AIFrame({ children, radius = 22, tint = true }: { children: React.ReactNode; radius?: number; tint?: boolean }) {
+export default function AIFrame({ children, radius = 18, tint = true }: { children: React.ReactNode; radius?: number; tint?: boolean }) {
   const { colors } = useAppTheme();
   return (
     <LinearGradient colors={[...AI_GRADIENT]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius, padding: 1.5 }}>

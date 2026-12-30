@@ -31,7 +31,7 @@ export const SharedParticipantsList: React.FC<SharedParticipantsListProps> = ({ 
   if (charges.length === 0) {
     if (!hasParticipants && canAddParticipant && onAddParticipant) {
       return (
-        <View style={{ backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 18, alignItems: "center", gap: 8 }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: 16, padding: 18, alignItems: "center", gap: 8 }}>
           <Ionicons name="people-outline" size={28} color={colors.primary} />
           <Text style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold", textAlign: "center" }}>Aún no agregaste participantes</Text>
           <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "Asap", textAlign: "center" }}>

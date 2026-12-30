@@ -167,7 +167,7 @@ export function AboutScreen() {
   return (
     <Screen title="Acerca de EVA" subtitle="Versión instalada, actualizaciones y servidor">
       <Card style={{ alignItems: "center", gap: 10, paddingVertical: 18 }}>
-        <View style={{ width: 76, height: 76, borderRadius: 22, backgroundColor: colors.elevated, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ width: 76, height: 76, borderRadius: 18, backgroundColor: colors.elevated, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }}>
           <Image source={isDark ? LOGO_DARK : LOGO_LIGHT} style={{ width: 60, height: 60 }} resizeMode="contain" />
         </View>
         <View style={{ alignItems: "center", gap: 2 }}>
@@ -261,7 +261,7 @@ export function AboutScreen() {
         <KV label="Dispositivo" value={osDetail} />
         {bundledMessage && (
           <View style={{ backgroundColor: colors.elevated, borderRadius: 14, padding: 12, gap: 4, marginTop: 2 }}>
-            <Txt size={11} bold muted style={{ textTransform: "uppercase", letterSpacing: 0.6 }}>Notas de esta versión</Txt>
+            <Txt size={12.5} bold muted style={{ }}>Notas de esta versión</Txt>
             <Txt size={13}>{bundledMessage}</Txt>
           </View>
         )}

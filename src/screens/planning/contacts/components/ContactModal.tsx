@@ -57,7 +57,7 @@ export function ContactModal({
 
         <EVASeparator />
         <Text
-          style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 8, marginLeft: 4, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
+          style={{ fontSize: 13, marginBottom: 8, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
         >
           Color identificador
         </Text>
@@ -101,7 +101,7 @@ export function ContactModal({
 
         <EVASeparator />
         <Text
-          style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 8, marginLeft: 4, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
+          style={{ fontSize: 13, marginBottom: 8, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
         >
           Información opcional
         </Text>

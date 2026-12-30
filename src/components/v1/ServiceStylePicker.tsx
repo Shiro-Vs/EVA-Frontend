@@ -13,7 +13,7 @@ const isLightHex = (hex: string) => {
 /** Selector de ícono y color del servicio, con tus listas `POPULAR_ICONS` y `PRESET_COLORS`. */
 export function ServiceStylePicker({ icon, color, onChange }: { icon: string; color: string; onChange: (v: { icon: string; color: string }) => void }) {
   const { colors, fonts, isDark } = useAppTheme();
-  const label = { fontFamily: fonts.family.semiBold, color: colors.textSecondary, fontSize: 11, textTransform: "uppercase" as const, letterSpacing: 1.2, marginBottom: 6, marginLeft: 4 };
+  const label = { fontFamily: fonts.family.semiBold, color: colors.textSecondary, fontSize: 13, marginBottom: 6 };
   return (
     <View>
       <Text style={label}>Ícono</Text>

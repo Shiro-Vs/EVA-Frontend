@@ -86,7 +86,7 @@ function ResultView({ r, question }: { r: AnalysisResult; question?: string }) {
   return (
     <View style={{ gap: 8 }}>
       {question ? (
-        <View style={{ alignSelf: "flex-end", maxWidth: "88%", backgroundColor: colors.primarySurface, borderRadius: 18, borderBottomRightRadius: 6, paddingVertical: 10, paddingHorizontal: 14 }}>
+        <View style={{ alignSelf: "flex-end", maxWidth: "88%", backgroundColor: colors.primarySurface, borderRadius: 14, borderBottomRightRadius: 6, paddingVertical: 10, paddingHorizontal: 14 }}>
           <Text style={{ color: colors.onPrimary, fontSize: 14, fontFamily: "AsapMedium" }}>{question}</Text>
         </View>
       ) : null}
@@ -302,14 +302,14 @@ function ConversationView({ chatId }: { chatId?: string }) {
           />
         </View>
       ) : saveHistory ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: `${colors.primary}10`, borderWidth: 1, borderColor: `${colors.primary}30` }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: `${colors.primary}10` }}>
           <Ionicons name="bookmark" size={15} color={colors.primary} />
           <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12, fontFamily: "AsapMedium" }}>
             Guardada · permanece en tu cuenta sin vencimiento hasta que la borres.
           </Text>
         </View>
       ) : local.length > 0 ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.card }}>
           <Ionicons name="bookmark-outline" size={16} color={colors.textSecondary} />
           <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12, fontFamily: "Asap" }}>
             Temporal (se pierde al salir). Guárdala para conservarla sin vencimiento.
@@ -350,7 +350,7 @@ function ConversationView({ chatId }: { chatId?: string }) {
       {ctx && <ContextView c={ctx} />}
 
       {local.map((m, i) => m.role === "user" ? (
-        <View key={i} style={{ alignSelf: "flex-end", maxWidth: "86%", backgroundColor: colors.primarySurface, borderRadius: 18, borderBottomRightRadius: 6, paddingVertical: 10, paddingHorizontal: 14 }}>
+        <View key={i} style={{ alignSelf: "flex-end", maxWidth: "86%", backgroundColor: colors.primarySurface, borderRadius: 14, borderBottomRightRadius: 6, paddingVertical: 10, paddingHorizontal: 14 }}>
           <Text style={{ color: colors.onPrimary, fontSize: 14, fontFamily: "AsapMedium" }}>{m.content}</Text>
         </View>
       ) : (
@@ -551,7 +551,7 @@ export function ChatsScreen() {
                 onPress={() => { setNewTitle(selected.title || ""); rename.setError(null); setMode("rename"); }}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 14, backgroundColor: colors.card }}
               >
                 <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.primary}15` }}>
                   <Ionicons name="pencil-outline" size={18} color={colors.primary} />
@@ -567,7 +567,7 @@ export function ChatsScreen() {
               onPress={() => { void (selected ? deleteSelectedChat() : deleteSelectedSaved()); }}
               activeOpacity={0.7}
               accessibilityRole="button"
-              style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 14, backgroundColor: colors.card }}
             >
               <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.expense}1F` }}>
                 <Ionicons name="trash-outline" size={18} color={colors.expenseStrong} />

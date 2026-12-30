@@ -99,7 +99,7 @@ export function DashboardSettingsScreen() {
   return (
     <Screen title="Tarjetas del panel" subtitle="Activa las que quieras y ordénalas" footer={<Button title="Guardar" busy={save.busy} onPress={save.submit} />}>
       {cards.map((c, i) => (
-        <Card key={c.id} outlined>
+        <Card key={c.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Switch value={c.enabled} accessibilityLabel={`Mostrar ${titles[c.id] ?? c.id}`} onValueChange={(v) => { setCards(cards.map((x) => (x.id === c.id ? { ...x, enabled: v } : x))); setSaved(false); }} />
             <Txt style={{ flex: 1 }} bold>{titles[c.id] ?? c.id}</Txt>
@@ -214,7 +214,7 @@ export function NotificationsSettingsScreen() {
 
       <Heading>Lo que te avisaría (próximos 14 días)</Heading>
       {rem.loading && !rem.data ? <Loading /> : !rem.data?.enabled ? <Txt size={13} muted>Los avisos están apagados.</Txt> : rem.data.items.length === 0 ? <Txt size={13} muted>Nada por avisar.</Txt> : rem.data.items.map((r) => (
-        <Card key={r.id} outlined>
+        <Card key={r.id} row>
           <Txt bold size={13}>{r.title}</Txt>
           {r.detail && <Txt size={12}>{r.detail}</Txt>}
           <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>

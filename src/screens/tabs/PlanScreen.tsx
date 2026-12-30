@@ -87,7 +87,7 @@ export default function PlanScreen() {
       right={<Button title="Nuevo" icon="add" size="compact" onPress={() => router.push(newRoute as never)} />}
     >
       {/* Selector de sub-pestañas */}
-      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
+      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}12`, borderRadius: 16, padding: 4 }}>
         {tabs.map((t) => {
           const on = tab === t.id;
           return (
@@ -106,7 +106,7 @@ export default function PlanScreen() {
                 paddingVertical: 9,
                 paddingHorizontal: 6,
                 borderRadius: 12,
-                backgroundColor: on ? colors.card : "transparent",
+                backgroundColor: on ? colors.background : "transparent",
               }}
             >
               <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
@@ -198,7 +198,7 @@ export default function PlanScreen() {
                 <>
                   <Heading>Por decidir</Heading>
                   {dueList.map((o) => (
-                    <Card key={o.id} outlined>
+                    <Card key={o.id} row>
                       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                         <Txt bold style={{ flex: 1, flexShrink: 1 }}>{o.templateName}</Txt>
                         <Money value={o.amount} size={15} tone={o.kind === "income" ? "income" : "expense"} />
@@ -254,7 +254,7 @@ export default function PlanScreen() {
 function Bar({ pct, color }: { pct: number; color: string }) {
   const { colors } = useAppTheme();
   return (
-    <View style={{ height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: colors.border }}>
+    <View style={{ height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: colors.border }}>
       <View style={{ height: "100%", width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: color }} />
     </View>
   );

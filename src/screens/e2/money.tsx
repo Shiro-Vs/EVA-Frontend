@@ -142,7 +142,7 @@ export function OperationScreen() {
       {/* Cabecera tipo comprobante */}
       <Card style={{ alignItems: "center", paddingVertical: 20, gap: 6, opacity: o.status === "reversed" ? 0.72 : 1 }}>
         <Ionicons name={KIND_ICON[o.kind] ?? "receipt-outline"} size={30} color={heroIconColor} />
-        <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 1 }}>
+        <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapSemiBold" }}>
           {KIND_TEXT[o.kind] ?? o.kind}
         </Text>
         <Text
@@ -486,7 +486,7 @@ export function OperationNewScreen() {
       <Screen title="Movimiento registrado">
         <Heading>Presupuestos afectados</Heading>
         {impact.map((b, i) => (
-          <Card key={i} outlined><Txt bold>{b.name ?? "Presupuesto"}</Txt><Txt size={12} muted>{b.exceeded ? `Superado por ${formatSoles(b.overBy)}` : `Queda ${formatSoles(b.remaining)}`}{b.percent != null ? ` · ${b.percent}%` : ""}</Txt></Card>
+          <Card key={i} row><Txt bold>{b.name ?? "Presupuesto"}</Txt><Txt size={12} muted>{b.exceeded ? `Superado por ${formatSoles(b.overBy)}` : `Queda ${formatSoles(b.remaining)}`}{b.percent != null ? ` · ${b.percent}%` : ""}</Txt></Card>
         ))}
         <Button title="Continuar" onPress={() => done(`/operation/${impactId}`)} />
       </Screen>
@@ -538,7 +538,7 @@ export function OperationNewScreen() {
       }
     >
       {/* Selector principal: Gasto | Ingreso | Transferir */}
-      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
+      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}12`, borderRadius: 16, padding: 4 }}>
         {([
           ["expense", "Gasto", colors.expenseStrong],
           ["income", "Ingreso", colors.incomeStrong],
@@ -557,7 +557,7 @@ export function OperationNewScreen() {
                 paddingVertical: 9,
                 borderRadius: 12,
                 alignItems: "center",
-                backgroundColor: on ? colors.card : "transparent",
+                backgroundColor: on ? colors.background : "transparent",
               }}
             >
               <Text style={{ color: on ? activeTint : colors.textSecondary, fontSize: 13.5, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
@@ -646,7 +646,7 @@ export function OperationNewScreen() {
         <>
           {/* Lo imprescindible primero: importe; el resto ya viene propuesto o es opcional */}
           <BigMoneyField value={amount} onChange={touch(setAmount)} autoFocus color={kind === "expense" ? colors.expenseStrong : kind === "income" ? colors.incomeStrong : colors.primary} />
-          <Card>
+          <View style={{ gap: 12 }}>
             <Field label={kind === "expense" ? "¿En qué? (opcional)" : "Descripción (opcional)"} value={description} onChangeText={touch(setDescription)} placeholder={kind === "income" ? "Ej. Sueldo, venta…" : kind === "transfer" ? "Ej. Ahorro del mes" : "Ej. Almuerzo, supermercado…"} autoCapitalize="sentences" maxLength={200} />
             {kind !== "transfer" && (
               <CategoryPicker
@@ -749,7 +749,7 @@ export function OperationNewScreen() {
               <Choice select label="Persona (opcional)" value={contactId} onChange={(v) => touch(setContactId)(v === contactId ? null : v)}
                 options={(contacts.data ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, label: c.name }))} />
             )}
-          </Card>
+          </View>
           {conflict && (
             <Card>
               <Txt bold>Este gasto usa {formatSoles(conflict.eaten)} reservados para metas</Txt>
@@ -809,7 +809,7 @@ export function ReceiptDetailScreen() {
 
       <Heading>Cómo se aplicó</Heading>
       {r.allocations.length === 0 ? <Card><Txt muted>Sin aplicaciones: todo el importe quedó como crédito.</Txt></Card> : r.allocations.map((a) => (
-        <Card key={a.id} outlined>
+        <Card key={a.id} row>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
             <Txt size={13} muted style={{ flex: 1, flexShrink: 1 }}>{a.origin === "reservation" ? "Desde una reserva" : a.origin === "system" ? "Reajuste del sistema" : "Aplicación"}{a.status === "released" ? ` · liberada (${a.releasedReason ?? ""})` : ""}</Txt>
             <Money value={a.amount} size={14} />
@@ -914,7 +914,7 @@ export function ReceiptCorrectScreen() {
       <Heading>Reparto</Heading>
       <Txt size={12} muted>Si cambias el importe y el reparto anterior ya no cabe, la vista previa te lo dirá: ajusta aquí cuánto va a cada deuda.</Txt>
       {lines.length === 0 ? <Card><Txt muted>No hay deudas a las que aplicar: todo quedará como crédito.</Txt></Card> : lines.map((l) => (
-        <Card key={l.id} outlined>
+        <Card key={l.id} row>
           <Txt bold size={14}>{l.label}</Txt>
           <Txt size={12} muted>{l.sub}</Txt>
           <MoneyField label={`Importe aplicado (pendiente ${formatSoles(l.pending)})`} value={current(l.id)} optional onChange={(v) => { setAlloc({ ...(alloc ?? Object.fromEntries(lines.map((x) => [x.id, current(x.id)]))), [l.id]: v }); flow.invalidate(); }} />

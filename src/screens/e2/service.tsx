@@ -161,7 +161,7 @@ export function ServiceManageScreen() {
           </Heading>
           <Txt size={12} muted>Toca un participante para cambiar su cuota, darle cortesía o darlo de baja.</Txt>
           {(seats.data ?? []).map((x) => x.isOwner ? (
-            <Card key={x.id} outlined>
+            <Card key={x.id} row>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Txt bold>Tú · {x.label}</Txt>
@@ -184,7 +184,7 @@ export function ServiceManageScreen() {
 
       <Heading>Versiones de precio</Heading>
       {(terms.data ?? []).map((t) => (
-        <Card key={t.id} outlined>
+        <Card key={t.id} row>
           <Txt bold size={14}>{formatSoles(t.announcedPrice)} · {intervalLabel(t.interval)}</Txt>
           <Txt size={12} muted>Desde {humanDate(t.validFrom)}{t.validTo ? ` hasta ${humanDate(t.validTo)}` : " (vigente)"}{t.reason ? ` · ${t.reason}` : ""}</Txt>
         </Card>
@@ -345,7 +345,7 @@ export function ServicePriceScreen() {
           <Heading action={flow.data?.suggestedQuota ? <Button title={`Usar ${formatSoles(String(flow.data.suggestedQuota.amount))} en todas`} variant="secondary" size="small" onPress={() => { setQuotas(Object.fromEntries(others.map((o) => [o.id, String(flow.data!.suggestedQuota.amount)]))); flow.invalidate(); }} /> : undefined}>Cuotas</Heading>
           <Txt size={12} muted>El precio no cambia cuotas por sí solo. Escribe la cuota nueva solo de quien debe cambiar; el resto conserva la suya.</Txt>
           {others.map((o) => (
-            <Card key={o.id} outlined>
+            <Card key={o.id} row>
               <MoneyField label={`${o.contact?.name ?? ""} · ${o.label} (hoy ${formatSoles(o.quota)})`} value={quotas[o.id] ?? ""} optional onChange={(v) => { setQuotas((q) => ({ ...q, [o.id]: v })); flow.invalidate(); }} placeholder="Sin cambio" />
             </Card>
           ))}
@@ -417,7 +417,7 @@ export function ServiceCalendarScreen() {
 
       <Heading>Historial</Heading>
       {(history.data ?? []).length === 0 ? <Card><Txt muted>Sin cambios de calendario.</Txt></Card> : (history.data ?? []).map((c) => (
-        <Card key={c.id} outlined>
+        <Card key={c.id} row>
           <Txt bold size={14}>{CAL_KINDS.find((k) => k.id === c.kind)?.label ?? c.kind}</Txt>
           <Txt size={12} muted>Efectivo {humanDate(c.effectiveOn)}{c.oldCurrentEnd && c.newCurrentEnd ? ` · fin ${humanDate(c.oldCurrentEnd)} → ${humanDate(c.newCurrentEnd)}` : ""}</Txt>
           <Txt size={12} muted>{c.reason}</Txt>

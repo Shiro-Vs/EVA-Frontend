@@ -108,7 +108,7 @@ export default function ReceiptScreen() {
       {payables.length === 0 ? <Card><Txt muted>No hay cargos pendientes: el importe quedará como crédito (anticipo).</Txt></Card> : payables.map((c) => {
         const issue = issueFor(c.obligationId);
         return (
-          <Card key={c.obligationId} outlined style={issue ? { borderColor: colors.expenseStrong } : undefined}>
+          <Card key={c.obligationId} outlined style={issue ? { borderWidth: 1, borderColor: colors.expenseStrong } : undefined}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View style={{ flex: 1 }}>
                 <Txt bold size={14}>{c.title}</Txt>

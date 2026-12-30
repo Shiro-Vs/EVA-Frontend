@@ -91,7 +91,7 @@ export function ExportScreen() {
       <Heading>Secciones, en este orden</Heading>
       {order.length === 0 && <Notice tone="warn">Elige al menos una sección.</Notice>}
       {order.map((id, i) => (
-        <Card key={id} outlined>
+        <Card key={id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Txt style={{ flex: 1 }} bold>{i + 1}. {TITLE[id]}</Txt>
             <Button title="↑" variant="secondary" size="small" disabled={i === 0} onPress={() => move(i, -1)} />
@@ -113,7 +113,7 @@ export function ExportScreen() {
           <Heading>Vista previa</Heading>
           {pv.async && <Notice tone="info">Es grande: se generará en segundo plano y podrás descargarla cuando esté lista.</Notice>}
           {pv.sections.map((s) => (
-            <Card key={s.id} outlined>
+            <Card key={s.id} row>
               <Txt bold>{s.title} · {s.rows} {s.rows === 1 ? "fila" : "filas"}</Txt>
               {s.note && <Txt size={11} muted>{s.note}</Txt>}
               {s.sample.slice(0, 4).map((r, i) => (
@@ -144,7 +144,7 @@ export function ExportScreen() {
       {recent.loading && !recent.data ? <Loading /> : recent.error ? <ErrorBox message={recent.error} onRetry={recent.reload} /> : (recent.data ?? []).length === 0 ? (
         <Empty icon="download-outline" title="Sin exportaciones" text="Las que generes quedan 24 horas para descargarlas." />
       ) : (recent.data ?? []).map((j) => (
-        <Card key={j.id} outlined>
+        <Card key={j.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}><Txt bold size={13} numberOfLines={1}>{j.filename ?? j.format.toUpperCase()}</Txt><Txt size={11} muted>{humanDate(j.createdAt.slice(0, 10))} · {STATUS_TEXT[j.status]}</Txt></View>
             {j.status === "done" ? <Button title="Descargar" variant="secondary" size="small" busy={download.busy} onPress={() => download.submit(j.id, j.filename, j.format)} /> : <Badge text={STATUS_TEXT[j.status]} />}

@@ -35,7 +35,7 @@ export function RemindModal({ visible, onClose, debtors }: RemindModalProps) {
       secondaryButtonText=""
     >
       {!hasDebtors ? (
-        <View style={{ padding: 20, borderRadius: 20, backgroundColor: colors.card, alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <View style={{ padding: 20, borderRadius: 16, backgroundColor: colors.card, alignItems: "center", gap: 8, marginBottom: 12 }}>
           <Ionicons name="checkmark-done-circle-outline" size={32} color={colors.incomeStrong} />
           <Text style={{ color: colors.text, fontSize: 15, fontFamily: fonts.family.bold, textAlign: "center" }}>
             Sin deudas en esta vista
@@ -48,7 +48,7 @@ export function RemindModal({ visible, onClose, debtors }: RemindModalProps) {
         <>
           <View style={{ marginBottom: 12 }}>
             <Text
-              style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 10, marginLeft: 4, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
+              style={{ fontSize: 13, marginBottom: 10, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
             >
               ¿A quién quieres cobrar?
             </Text>
@@ -121,7 +121,7 @@ export function RemindModal({ visible, onClose, debtors }: RemindModalProps) {
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6, marginLeft: 4 }}>
             <Text
-              style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
+              style={{ fontSize: 12.5, color: colors.textSecondary, fontFamily: fonts.family.semiBold }}
             >
               Previsualización del mensaje
             </Text>
@@ -131,7 +131,7 @@ export function RemindModal({ visible, onClose, debtors }: RemindModalProps) {
                 accessibilityRole="button"
                 accessibilityLabel="Compartir mensaje"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+                style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}
                 activeOpacity={0.6}
               >
                 <Ionicons name="share-outline" size={18} color={colors.primary} />
@@ -140,7 +140,7 @@ export function RemindModal({ visible, onClose, debtors }: RemindModalProps) {
           </View>
 
           <View
-            style={{ padding: 16, borderRadius: 20, marginBottom: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+            style={{ padding: 16, borderRadius: 16, marginBottom: 14, backgroundColor: colors.card }}
           >
             {loading ? (
               <ActivityIndicator color={colors.primary} size="small" style={{ paddingVertical: 32 }} />
@@ -159,7 +159,7 @@ export function RemindModal({ visible, onClose, debtors }: RemindModalProps) {
         <TouchableOpacity
           onPress={onClose}
           accessibilityRole="button"
-          style={{ flex: 1, height: 48, paddingHorizontal: 14, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+          style={{ flex: 1, height: 48, paddingHorizontal: 14, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.card }}
           activeOpacity={0.7}
         >
           <Text style={{ fontSize: 14, color: colors.text, fontFamily: fonts.family.bold }}>

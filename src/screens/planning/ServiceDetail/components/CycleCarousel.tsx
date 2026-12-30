@@ -20,7 +20,7 @@ export const CycleCarousel: React.FC<CycleCarouselProps> = ({ cycles, selectedIn
   const hasPrev = selectedIndex > 0, hasNext = selectedIndex < cycles.length - 1;
   const rel = cur && currentId ? (cur.id === currentId ? "Ciclo actual" : cur.startDate < (cycles.find((c) => c.id === currentId)?.startDate ?? "") ? "Ciclo anterior" : "Ciclo siguiente") : "Ciclo";
   const Arrow = ({ icon, enabled, onPress, label }: { icon: "chevron-back" | "chevron-forward"; enabled: boolean; onPress: () => void; label: string }) => (
-    <TouchableOpacity onPress={onPress} disabled={!enabled} accessibilityRole="button" accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.primary}12`, opacity: enabled ? 1 : 0.35 }}>
+    <TouchableOpacity onPress={onPress} disabled={!enabled} accessibilityRole="button" accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", opacity: enabled ? 1 : 0.35 }}>
       <Ionicons name={icon} size={20} color={colors.primary} />
     </TouchableOpacity>
   );
@@ -28,7 +28,7 @@ export const CycleCarousel: React.FC<CycleCarouselProps> = ({ cycles, selectedIn
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Arrow icon="chevron-back" enabled={hasPrev} onPress={() => onChange(selectedIndex - 1)} label="Ciclo anterior" />
       <View style={{ flex: 1, alignItems: "center" }}>
-        <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapMedium", textTransform: "uppercase", letterSpacing: 0.8 }}>{rel}</Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 12.5, fontFamily: "AsapMedium" }}>{rel}</Text>
         <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold" }}>{humanDate(cur!.startDate)} → {humanDate(cur!.endDate)}</Text>
       </View>
       <Arrow icon="chevron-forward" enabled={hasNext} onPress={() => onChange(selectedIndex + 1)} label="Ciclo siguiente" />

@@ -113,7 +113,7 @@ export default function EVAAlert({
           style={{
             width: "88%",
             maxWidth: 400,
-            borderRadius: 24,
+            borderRadius: 18,
             padding: 20,
             alignItems: "center",
             backgroundColor: colors.elevated,

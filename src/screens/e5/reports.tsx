@@ -137,7 +137,7 @@ export function ReportBody({
       {/* 1. Resumen ejecutivo del mes */}
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.8 }}>
+          <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapSemiBold" }}>
             {netCmp >= 0 ? "Te quedó libre este mes" : "Gastaste más de lo ingresado"}
           </Text>
           {savingsPct !== null && (
@@ -218,7 +218,7 @@ export function ReportBody({
                   ))}
                 </Svg>
                 <View style={{ position: "absolute", alignItems: "center", paddingHorizontal: 12 }}>
-                  <Text style={{ color: colors.textSecondary, fontSize: 10, fontFamily: "AsapSemiBold", textTransform: "uppercase" }}>Total</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold" }}>Total</Text>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.text, fontSize: 15, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>
                     {formatSoles(r.consumption.total)}
                   </Text>
@@ -377,13 +377,13 @@ export function ReportBody({
             <View style={{ gap: 0 }}>
               {/* Cabecera de la tabla */}
               <View style={{ flexDirection: "row", alignItems: "center", paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12.5, fontFamily: "AsapSemiBold" }}>
                   Concepto
                 </Text>
-                <Text style={{ width: 88, textAlign: "right", color: colors.incomeStrong, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                <Text style={{ width: 88, textAlign: "right", color: colors.incomeStrong, fontSize: 12.5, fontFamily: "AsapSemiBold" }}>
                   Entró
                 </Text>
-                <Text style={{ width: 88, textAlign: "right", color: colors.expenseStrong, fontSize: 11, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                <Text style={{ width: 88, textAlign: "right", color: colors.expenseStrong, fontSize: 12.5, fontFamily: "AsapSemiBold" }}>
                   Salió
                 </Text>
               </View>
@@ -668,7 +668,7 @@ export function MonthlyReportScreen() {
   return (
     <Screen title="Resumen" refreshing={refreshing} onRefresh={onRefresh} panHandlers={swipeHandlers}>
       {/* Sub-pestañas: Diario | Mensual */}
-      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}08`, borderRadius: 16, padding: 4 }}>
+      <View style={{ flexDirection: "row", gap: 6, backgroundColor: `${colors.text}12`, borderRadius: 16, padding: 4 }}>
         {([
           ["daily", "Diario"],
           ["monthly", "Mensual"],
@@ -681,7 +681,7 @@ export function MonthlyReportScreen() {
               activeOpacity={0.75}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
-              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.card : "transparent" }}
+              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", backgroundColor: on ? colors.background : "transparent" }}
             >
               <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.textSecondary, fontSize: 13, fontFamily: on ? "AsapBold" : "AsapMedium" }}>
                 {label}

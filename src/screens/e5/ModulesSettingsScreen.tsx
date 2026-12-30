@@ -183,7 +183,7 @@ export function ModulesSettingsScreen() {
     <Screen title="Módulos de EVA" subtitle="Elige qué apartados quieres ver en tu app">
       {/* Perfiles rápidos */}
       <View style={{ gap: 8 }}>
-        <Text style={{ color: colors.textSecondary, fontSize: 11.5, fontFamily: "AsapBold", textTransform: "uppercase", letterSpacing: 1, marginLeft: 4 }}>
+        <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapBold" }}>
           Perfiles rápidos
         </Text>
         <View style={{ gap: 8 }}>
@@ -203,7 +203,7 @@ export function ModulesSettingsScreen() {
                   alignItems: "center",
                   gap: 12,
                   padding: 14,
-                  borderRadius: 18,
+                  borderRadius: 14,
                   backgroundColor: on ? `${colors.primary}16` : colors.card,
                   borderWidth: 1,
                   borderColor: on ? colors.primary : colors.border,
@@ -223,7 +223,7 @@ export function ModulesSettingsScreen() {
       {/* Interruptores individuales */}
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginLeft: 4 }}>
-          <Text style={{ color: colors.textSecondary, fontSize: 11.5, fontFamily: "AsapBold", textTransform: "uppercase", letterSpacing: 1 }}>
+          <Text style={{ color: colors.textSecondary, fontSize: 12.5, fontFamily: "AsapBold" }}>
             Personalizar a mano
           </Text>
           {checking && <ActivityIndicator size="small" color={colors.primary} />}

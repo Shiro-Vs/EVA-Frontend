@@ -106,7 +106,7 @@ export default function MonthlyChartCard({
           </Text>
           <Ionicons name="chevron-forward" size={16} color={colors.muted} />
         </TouchableOpacity>
-        <View style={{ flexDirection: "row", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 99, padding: 2 }}>
+        <View style={{ flexDirection: "row", backgroundColor: colors.card, borderRadius: 10, padding: 2 }}>
           <TabPill label="Categorías" active={tab === "categories"} onPress={() => setTab("categories")} />
           <TabPill label="Balance" active={tab === "balance"} onPress={() => setTab("balance")} />
         </View>
@@ -150,7 +150,7 @@ export default function MonthlyChartCard({
                 ))}
               </Svg>
               <View style={{ position: "absolute", alignItems: "center", paddingHorizontal: 14 }}>
-                <Text style={{ color: colors.textSecondary, fontSize: 10.5, fontFamily: "AsapSemiBold", textTransform: "uppercase", letterSpacing: 0.6 }}>Gastado</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "AsapMedium" }}>Gastado</Text>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.text, fontSize: 16, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>
                   {money(consumption)}
                 </Text>
@@ -217,11 +217,11 @@ function TabPill({ label, active, onPress }: { label: string; active: boolean; o
       style={{
         paddingHorizontal: 11,
         paddingVertical: 5,
-        borderRadius: 99,
-        backgroundColor: active ? colors.primarySurface : "transparent",
+        borderRadius: 8,
+        backgroundColor: active ? colors.background : "transparent",
       }}
     >
-      <Text style={{ color: active ? colors.onPrimary : colors.textSecondary, fontSize: 11.5, fontFamily: active ? "AsapBold" : "AsapMedium" }}>
+      <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 12.5, fontFamily: active ? "AsapBold" : "AsapMedium" }}>
         {label}
       </Text>
     </TouchableOpacity>

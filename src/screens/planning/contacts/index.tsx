@@ -145,8 +145,8 @@ export default function ContactsScreen({ asTab = false }: { asTab?: boolean } = 
       <View style={{ flex: 1, paddingHorizontal: 24 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 20, marginBottom: 14 }}>
           {!asTab && (
-            <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
-              <Ionicons name="chevron-back" size={22} color={colors.primary} />
+            <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="chevron-back" size={26} color={colors.text} />
             </TouchableOpacity>
           )}
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 24, fontFamily: fonts.family.bold }}>{asTab ? "Personas" : "Mis contactos"}</Text>

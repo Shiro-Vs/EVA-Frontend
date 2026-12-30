@@ -51,9 +51,9 @@ export default function ForgotPasswordScreen() {
               accessibilityRole="button"
               accessibilityLabel="Volver"
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", marginLeft: -10 }}
             >
-              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+              <Ionicons name="chevron-back" size={26} color={colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -112,7 +112,7 @@ export default function ForgotPasswordScreen() {
             <TouchableOpacity
               onPress={handleResetPassword}
               accessibilityRole="button"
-              className="rounded-2xl h-12 px-4 items-center justify-center shadow-lg mt-6"
+              className="rounded-2xl h-12 px-4 items-center justify-center mt-6"
               style={{ backgroundColor: colors.primarySurface, opacity: secondsLeft > 0 ? 0.5 : 1 }}
               activeOpacity={0.8}
               disabled={secondsLeft > 0}

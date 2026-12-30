@@ -71,7 +71,7 @@ export function ReconcileScreen() {
       {flow.applyError && <Notice tone="err">{flow.applyError}</Notice>}
       <Heading>Conciliaciones anteriores</Heading>
       {(hist.data ?? []).length === 0 ? <Card><Txt muted>Aún no hay conciliaciones.</Txt></Card> : hist.data!.map((h) => (
-        <Card key={h.id} outlined><Txt bold size={13}>{humanDate(h.asOf)} · {h.adjusted ? `ajuste ${formatSoles(h.difference)}` : "coincidía"}</Txt><Txt size={12} muted>{formatSoles(h.registeredBefore)} → {formatSoles(h.balanceAfter)}{h.reason ? ` · ${h.reason}` : ""}</Txt></Card>
+        <Card key={h.id} row><Txt bold size={13}>{humanDate(h.asOf)} · {h.adjusted ? `ajuste ${formatSoles(h.difference)}` : "coincidía"}</Txt><Txt size={12} muted>{formatSoles(h.registeredBefore)} → {formatSoles(h.balanceAfter)}{h.reason ? ` · ${h.reason}` : ""}</Txt></Card>
       ))}
     </Screen>
   );
@@ -139,7 +139,7 @@ export function CardScreen() {
       {cancel.error && <Notice tone="err">{cancel.error}</Notice>}
       <Heading>Compras en cuotas</Heading>
       {(plans.data ?? []).length === 0 ? <Card><Txt muted>Sin compras en cuotas.</Txt></Card> : plans.data!.map((p) => (
-        <Card key={p.id} outlined>
+        <Card key={p.id} row>
           <Txt bold>{p.description || "Compra en cuotas"} · {formatSoles(p.principal)} en {p.installments}</Txt>
           <Txt size={12} muted>Por pagar en cuotas: {formatSoles(p.upcomingTotal)} · {p.status === "active" ? "vigente" : "cancelado"}</Txt>
           {p.schedule.map((x) => <KV key={x.number} label={`Cuota ${x.number} · ${humanDate(x.dueDate)}`} value={formatSoles(x.amount)} />)}
@@ -247,7 +247,7 @@ export function StatementScreen() {
       </Card>
       <Heading>Pagos vinculados</Heading>
       {s.payments.length === 0 ? <Card><Txt muted>Ningún pago vinculado.</Txt></Card> : s.payments.map((p) => (
-        <Card key={p.id} outlined><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Txt style={{ flex: 1 }} size={13}>{humanDate(p.occurredOn)} · {formatSoles(p.amount)}</Txt><Button title="Quitar" variant="secondary" size="small" busy={unlink.busy} onPress={async () => { if (await unlink.submit(p.id)) void st.reload(); }} /></View></Card>
+        <Card key={p.id} row><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Txt style={{ flex: 1 }} size={13}>{humanDate(p.occurredOn)} · {formatSoles(p.amount)}</Txt><Button title="Quitar" variant="secondary" size="small" busy={unlink.busy} onPress={async () => { if (await unlink.submit(p.id)) void st.reload(); }} /></View></Card>
       ))}
       {s.status !== "void" && (
         <Card>
@@ -332,7 +332,7 @@ export function RecurringScreen() {
     <Screen title="Recurrentes" subtitle="Solo proponen: nada se registra solo" refreshing={refreshing} onRefresh={onRefresh} footer={<Button title="Nueva recurrencia" icon="add" onPress={() => router.push("/recurring/new" as never)} />}>
       <Heading>Por decidir</Heading>
       {(pend.data?.due ?? []).length === 0 ? <Card><Txt muted>No hay nada por decidir.</Txt></Card> : pend.data!.due.map((o) => (
-        <Card key={o.id} outlined>
+        <Card key={o.id} row>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}><Txt bold style={{ flex: 1, flexShrink: 1 }}>{o.templateName}</Txt><Money value={o.amount} size={15} tone={o.kind === "income" ? "income" : "expense"} /></View>
           <Txt size={12} muted>{o.kind === "income" ? "Ingreso" : "Gasto"} del {humanDate(o.dueDate)}</Txt>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
@@ -638,7 +638,7 @@ export function RecurringDetailScreen() {
       {(d.occurrences ?? []).length === 0 ? (
         <Card><Txt muted>Todavía no se ha generado ninguna ocurrencia.</Txt></Card>
       ) : (d.occurrences ?? []).map((o) => (
-        <Card key={o.id} outlined>
+        <Card key={o.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Txt style={{ flex: 1 }} size={13}>{humanDate(o.dueDate)} · {formatSoles(o.amount)}</Txt>
             <Chip status={o.status === "confirmed" ? (o.operationReversed ? "converted" : "paid") : o.status === "skipped" ? "converted" : "partial"} label={o.status === "confirmed" ? (o.operationReversed ? "Revertido" : "Confirmada") : o.status === "skipped" ? "Omitida" : "Por decidir"} />

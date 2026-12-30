@@ -351,7 +351,7 @@ export function ReceivableDetailScreen() {
       {(r.payments ?? []).length === 0 ? (
         <Card><Txt muted>Sin cobros todavía.</Txt></Card>
       ) : (r.payments ?? []).map((p) => (
-        <Card key={p.id} outlined>
+        <Card key={p.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <TouchableOpacity onPress={() => router.push(`/operation/${p.operationId}` as never)} style={{ flex: 1 }}>
               <Txt bold size={14} color={p.status === "reversed" ? colors.textSecondary : colors.incomeStrong}>

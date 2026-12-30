@@ -73,7 +73,7 @@ export function BackupsScreen() {
       {list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
         <Empty icon="cloud-offline-outline" title="Sin respaldos" text="Crea el primero. Incluye tus datos, no los archivos originales de captura." />
       ) : (list.data ?? []).map((b) => (
-        <Card key={b.id} outlined>
+        <Card key={b.id} row>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <Chip status={b.kind === "recovery" ? "partial" : "converted"} label={KIND[b.kind]} />
             {b.encrypted && <Badge text="Cifrado" tone="info" />}

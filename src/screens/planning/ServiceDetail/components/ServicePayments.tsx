@@ -87,7 +87,7 @@ export const ServicePayments: React.FC<ServicePaymentsProps> = ({ cycles, loadin
                   )}
                   {shared && c.charges.length > 0 && (
                     <View style={{ marginTop: 6, gap: 4 }}>
-                      <Text style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapMedium", textTransform: "uppercase", letterSpacing: 0.8 }}>Quién pagó</Text>
+                      <Text style={{ color: colors.textSecondary, fontSize: 12.5, fontFamily: "AsapMedium" }}>Quién pagó</Text>
                       {c.charges.map((ch) => {
                         const st = personStatus(ch);
                         return (

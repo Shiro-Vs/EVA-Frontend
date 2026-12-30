@@ -9,8 +9,8 @@ import { formatSoles } from "../../utils/money";
 import type { SectionKey } from "../../constants/Colors";
 import { control, hitSlopFor, minTouch, radius } from "../../constants/Layout";
 
-// Componentes base de las pantallas nuevas. Reproducen el lenguaje visual de la app: botón de volver circular,
-// tarjetas rounded-3xl con borde tenue, botones rounded-2xl con primarySurface y chips pequeños en mayúsculas.
+// Componentes base de las pantallas nuevas. Reproducen el lenguaje visual de la app: botón de volver sin caja,
+// tarjetas lisas sin borde, botones con primarySurface y estados en texto. Borde solo donde hace falta: campos y opciones.
 type IconName = keyof typeof Ionicons.glyphMap;
 
 export function BackButton({ onPress }: { onPress?: () => void }) {
@@ -21,9 +21,9 @@ export function BackButton({ onPress }: { onPress?: () => void }) {
       onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
       accessibilityLabel="Volver" accessibilityRole="button" activeOpacity={0.7}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-      style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", marginRight: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
+      style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", marginLeft: -10, marginRight: 2 }}
     >
-      <Ionicons name="chevron-back" size={24} color={colors.primary} />
+      <Ionicons name="chevron-back" size={26} color={colors.text} />
     </TouchableOpacity>
   );
 }
@@ -60,22 +60,21 @@ export function Screen({ title, children, back = true, right, footer, subtitle, 
   );
 }
 
-export function Card({ children, outlined, style }: { children: React.ReactNode; outlined?: boolean; style?: ViewStyle }) {
+export function Card({ children, outlined, row, style }: { children: React.ReactNode; outlined?: boolean; /** Fila de una lista: sin caja, separada por una línea fina. */ row?: boolean; style?: ViewStyle }) {
   const { colors } = useAppTheme();
+  if (row) return <View style={[{ paddingTop: 2, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }, style]}>{children}</View>;
   return (
-    <View style={[{ backgroundColor: outlined ? `${colors.card}80` : colors.card, borderRadius: 24, padding: 14, gap: 8, borderWidth: 1, borderColor: outlined ? `${colors.text}10` : `${colors.text}05` }, style]}>
+    <View style={[{ backgroundColor: outlined ? `${colors.card}80` : colors.card, borderRadius: radius.lg, padding: 14, gap: 8 }, style]}>
       {children}
     </View>
   );
 }
 
-/** Tarjeta destacada de color primario con círculos decorativos (como la del saldo total y la de contactos). */
+/** Tarjeta destacada de color primario, lisa. */
 export function HeroCard({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const { colors } = useAppTheme();
   return (
-    <View style={[{ backgroundColor: colors.primarySurface, borderRadius: 28, padding: 20, overflow: "hidden" }, style]}>
-      <View style={{ position: "absolute", top: -40, right: -40, width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(255,255,255,0.1)" }} />
-      <View style={{ position: "absolute", bottom: -80, left: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(0,0,0,0.1)" }} />
+    <View style={[{ backgroundColor: colors.primarySurface, borderRadius: radius.lg, padding: 20, overflow: "hidden" }, style]}>
       {children}
     </View>
   );
@@ -99,7 +98,7 @@ export function Txt({ children, bold, size = 15, color, muted, style, numberOfLi
 export function KV({ label, value, strong, color }: { label: string; value: string; strong?: boolean; color?: string }) {
   const { colors } = useAppTheme();
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 2, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: `${colors.text}08`, gap: 12 }}>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 4, gap: 12 }}>
       <Text style={{ color: colors.textSecondary, fontSize: 14, fontFamily: "Asap", flexShrink: 1 }}>{label}</Text>
       <Text style={{ color: color ?? colors.text, fontSize: 14, fontFamily: strong ? "AsapBold" : "AsapMedium", flexShrink: 1, textAlign: "right", fontVariant: ["tabular-nums"] }}>{value}</Text>
     </View>
@@ -136,8 +135,7 @@ export function Button({ title, onPress, variant = "primary", busy, disabled, ic
       style={{
         height: h, minWidth: small ? 38 : compact ? 44 : 48, paddingHorizontal: small ? 12 : 16, borderRadius: radius.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: busy ? 0.85 : 1,
         backgroundColor: dim ? `${colors.text}12` : primary ? colors.primarySurface : danger ? colors.dangerSurface : outline ? "transparent" : `${colors.primary}10`,
-        ...(dim ? { borderWidth: 1, borderColor: `${colors.text}1F`, borderStyle: "dashed" as const } : outline ? { borderWidth: 1.5, borderColor: variant === "outlineDanger" ? colors.expenseStrong : colors.borderStrong } : {}),
-        shadowColor: primary && !dim ? colors.primary : "transparent", shadowOpacity: primary && !dim ? 0.2 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
+        ...(outline && !dim ? { borderWidth: 1.5, borderColor: variant === "outlineDanger" ? colors.expenseStrong : colors.borderStrong } : {}),
       }}
     >
       {busy ? <ActivityIndicator color={fg} /> : (
@@ -157,7 +155,7 @@ export function Notice({ tone, children }: { tone: keyof typeof TONES; children:
   const [icon, key] = TONES[tone];
   const a = colors.alert[key];
   return (
-    <View accessibilityRole="alert" style={{ flexDirection: "row", gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: a.border, backgroundColor: a.bg, alignItems: "flex-start" }}>
+    <View accessibilityRole="alert" style={{ flexDirection: "row", gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: a.bg, alignItems: "flex-start" }}>
       <Ionicons name={icon as IconName} size={18} color={a.icon} style={{ marginTop: 1 }} />
       <Text style={{ flex: 1, color: colors.text, fontSize: 13, lineHeight: 19, fontFamily: "Asap" }}>{children}</Text>
     </View>
@@ -169,14 +167,14 @@ const CHIPS: Record<string, { text: string; tone: "ok" | "warn" | "info" | "err"
   exempt: { text: "Cortesía", tone: "info" }, converted: { text: "Convertido", tone: "muted" }, overdue: { text: "Vencido", tone: "err" },
   pending: { text: "Pendiente", tone: "warn" }, accepted: { text: "Aceptada", tone: "ok" }, linked: { text: "Vinculada", tone: "info" }, discarded: { text: "Descartada", tone: "muted" },
 };
-/** Etiqueta pequeña en mayúsculas, como "COMPARTIDO" o "PAGADO" en tus pantallas. */
+/** Estado en una palabra («Pagado», «Vencido»): solo texto de color, sin pastilla. */
 export function Chip({ status, label }: { status: string; label?: string }) {
   const { colors } = useAppTheme();
   const c = CHIPS[status] ?? { text: status, tone: "muted" as const };
   const col = c.tone === "ok" ? colors.incomeStrong : c.tone === "warn" ? colors.warningStrong : c.tone === "err" ? colors.expenseStrong : c.tone === "info" ? colors.primary : colors.textSecondary;
   return (
-    <View style={{ alignSelf: "flex-start", backgroundColor: `${col}10`, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 }}>
-      <Text style={{ color: col, fontSize: 11, fontFamily: "AsapBold", textTransform: "uppercase" }}>{label ?? c.text}</Text>
+    <View>
+      <Text style={{ color: col, fontSize: 12, fontFamily: "AsapSemiBold" }}>{label ?? c.text}</Text>
     </View>
   );
 }
@@ -216,9 +214,7 @@ export function Empty({ icon, title, text, action }: { icon: IconName; title: st
   const { colors } = useAppTheme();
   return (
     <View style={{ alignItems: "center", padding: 16, gap: 6 }}>
-      <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: `${colors.muted}15` }}>
-        <Ionicons name={icon} size={28} color={colors.muted} />
-      </View>
+      <Ionicons name={icon} size={32} color={colors.muted} style={{ marginBottom: 2 }} />
       <Text style={{ color: colors.text, fontSize: 16, fontFamily: "AsapBold", textAlign: "center" }}>{title}</Text>
       <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "Asap", textAlign: "center" }}>{text}</Text>
       {action}
@@ -230,7 +226,7 @@ export function RowLink({ onPress, onLongPress, children }: { onPress: () => voi
   const { colors } = useAppTheme();
   return (
     <TouchableOpacity onPress={onPress} onLongPress={onLongPress} delayLongPress={350} activeOpacity={0.7} accessibilityRole="button"
-      style={{ backgroundColor: `${colors.card}80`, borderRadius: 20, borderWidth: 1, borderColor: `${colors.text}10`, paddingVertical: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      style={{ backgroundColor: colors.card, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
       {children}
     </TouchableOpacity>
   );
@@ -251,10 +247,10 @@ export function SummaryTile({ label, value, tone, icon, onPress }: { label: stri
   const { colors } = useAppTheme();
   const color = tone === "expense" ? colors.expenseStrong : tone === "income" ? colors.incomeStrong : colors.text;
   const body = (
-    <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: `${colors.text}08`, padding: 14, gap: 4, minHeight: 78, justifyContent: "center" }}>
+    <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, gap: 4, minHeight: 78, justifyContent: "center" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         {icon && <Ionicons name={icon} size={14} color={colors.textSecondary} />}
-        <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 11, fontFamily: "AsapMedium", textTransform: "uppercase", letterSpacing: 0.5, flexShrink: 1 }}>{label}</Text>
+        <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12.5, fontFamily: "AsapMedium", flexShrink: 1 }}>{label}</Text>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ color, fontSize: 18, fontFamily: "AsapBold", fontVariant: ["tabular-nums"] }}>{value}</Text>
     </View>
@@ -265,12 +261,10 @@ export function SummaryTile({ label, value, tone, icon, onPress }: { label: stri
 /** Fila de menú con ícono, título y descripción: la misma en Dinero, Personas, Planificar y Más. */
 export function MenuRow({ icon, title, text, onPress, badge, section, danger }: { icon: IconName; title: string; text?: string; onPress: () => void; badge?: string | number | null; section?: SectionKey; danger?: boolean }) {
   const { colors } = useAppTheme();
-  const accent = danger ? { ink: colors.expenseStrong, tint: `${colors.expense}22` } : section ? colors.sections[section] : { ink: colors.primary, tint: `${colors.primary}12` };
+  const accent = danger ? colors.expenseStrong : section ? colors.sections[section].ink : colors.primary;
   return (
     <RowLink onPress={onPress}>
-      <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: accent.tint }}>
-        <Ionicons name={icon} size={20} color={accent.ink} />
-      </View>
+      <Ionicons name={icon} size={22} color={accent} />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={{ color: danger ? colors.expenseStrong : colors.text, fontSize: 15, fontFamily: "AsapBold" }}>{title}</Text>
         {text ? <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Asap" }}>{text}</Text> : null}
@@ -278,6 +272,18 @@ export function MenuRow({ icon, title, text, onPress, badge, section, danger }: 
       {badge ? <Badge text={String(badge)} tone="danger" /> : null}
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </RowLink>
+  );
+}
+
+/** Enlace en una lista: fila lisa con línea fina, sin caja. */
+export function LinkRow({ icon, title, onPress }: { icon: IconName; title: string; onPress: () => void }) {
+  const { colors } = useAppTheme();
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button" style={{ minHeight: 50, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <Ionicons name={icon} size={20} color={colors.textSecondary} />
+      <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontFamily: "AsapSemiBold" }}>{title}</Text>
+      <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+    </TouchableOpacity>
   );
 }
 
