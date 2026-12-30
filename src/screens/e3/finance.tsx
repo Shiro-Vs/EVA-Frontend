@@ -914,7 +914,7 @@ export function RuleNewScreen() {
       </Card>
       <Card>
         <Choice label="Acción" value={action} onChange={setAction} options={[{ id: "assign", label: "Asignar la categoría" }, { id: "suggest", label: "Solo sugerirla" }]} />
-        <CategoryPicker label="Categoría" value={categoryId} onChange={setCategoryId} allowNone={false} />
+        <CategoryPicker label="Categoría" kind={direction === "any" ? undefined : direction} value={categoryId} onChange={setCategoryId} allowNone={false} />
       </Card>
       {!hasCondition && <Notice tone="warn">Agrega al menos una condición.</Notice>}
       {save.error && <Notice tone="err">{save.error}</Notice>}
@@ -1015,7 +1015,7 @@ export function ClassifyScreen() {
               </View>
               <Money value={o.amount} size={15} tone={o.amount.startsWith("-") ? "expense" : "income"} />
             </View>
-            <CategoryPicker label="Categoría" value={picked[o.id] ?? null} onChange={(v) => setPicked((p) => ({ ...p, [o.id]: v }))} allowNone={false} />
+            <CategoryPicker label="Categoría" kind={o.kind === "income" ? "income" : "expense"} value={picked[o.id] ?? null} onChange={(v) => setPicked((p) => ({ ...p, [o.id]: v }))} allowNone={false} />
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Button title="Guardar" variant="secondary" busy={set.busy} disabled={!picked[o.id]} onPress={async () => { if (await set.submit(o)) void list.reload(); }} />

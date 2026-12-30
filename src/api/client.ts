@@ -1,8 +1,11 @@
 import { request, requestBytes, TIMEOUT } from "./http";
+import { sendWithMoneyDecision } from "./moneyDecision";
 import type * as T from "./types";
 
 const get = async <R,>(path: string, query?: Record<string, string | number | undefined>) => (await request<R>("GET", path, { query })).data;
 const post = async <R,>(path: string, body?: unknown, idempotencyKey?: string) => (await request<R>("POST", path, { body: body ?? {}, idempotencyKey })).data;
+/** Salida de dinero: si el servidor avisa de saldo negativo o de dinero reservado, pregunta y reenvía. */
+const spend = <R,>(path: string, body: object, idempotencyKey: string) => sendWithMoneyDecision<R>(body, idempotencyKey, (b) => post<R>(path, b, idempotencyKey));
 const put = async <R,>(path: string, body: unknown) => (await request<R>("PUT", path, { body })).data;
 const patch = async <R,>(path: string, body: unknown, version: number) => (await request<R>("PATCH", path, { body, version })).data;
 
@@ -14,7 +17,7 @@ export const api = {
   me: () => get<T.Profile>("/me"),
   summary: () => get<T.Summary>("/summary"),
   tipToday: async () => (await request<T.DailyTip>("GET", "/tips/today", { timeoutMs: TIMEOUT.long })).data, // puede esperar a la IA
-  patchMe: (body: { displayName?: string; defaultFreeDays?: number; exitDaysLimit?: number | null; avatarDataUrl?: string | null }, version: number) => patch<T.Profile>("/me", body, version),
+  patchMe: (body: { displayName?: string; timezone?: string; defaultFreeDays?: number; exitDaysLimit?: number | null; avatarDataUrl?: string | null }, version: number) => patch<T.Profile>("/me", body, version),
 
   patchAccount: (id: string, body: { name?: string; color?: string | null; icon?: string | null; isDefault?: boolean; excludeFromTotal?: boolean }, version: number) => patch<T.Account>(`/accounts/${id}`, body, version),
   archiveAccount: (id: string) => post<{ account: T.Account; warnings: string[] }>(`/accounts/${id}/archive`),
@@ -27,12 +30,12 @@ export const api = {
   createAccount: (body: { name: string; type: T.AccountType; institution?: string; color?: string; icon?: string; excludeFromTotal?: boolean; openingBalance?: { amount: string; date?: string }; isDefault?: boolean }, key: string) => post<T.Account>("/accounts", body, key),
   accountEntries: (id: string, cursor?: string) => get<{ items: T.AccountEntry[]; nextCursor: string | null }>(`/accounts/${id}/entries`, { cursor }),
 
-  createOperation: (body: { kind: "income" | "expense" | "transfer"; accountId: string; toAccountId?: string; amount: string; date?: string; description?: string; contactId?: string | null; categoryId?: string | null; goalDeductions?: Array<{ goalId: string; amount: string }>; acceptReserveShortfall?: boolean }, key: string) => post<T.OperationDetail & { classification?: Record<string, unknown> | null; budgetImpact?: Array<Record<string, unknown>> }>("/operations", body, key),
+  createOperation: (body: { kind: "income" | "expense" | "transfer"; accountId: string; toAccountId?: string; amount: string; date?: string; description?: string; contactId?: string | null; categoryId?: string | null }, key: string) => spend<T.OperationDetail & { classification?: Record<string, unknown> | null; budgetImpact?: Array<Record<string, unknown>> }>("/operations", body, key),
   operation: (id: string) => get<T.OperationDetail>(`/operations/${id}`),
   patchOperation: (id: string, body: { description?: string; contactId?: string | null; categoryId?: string | null }, version: number) => patch<T.OperationDetail>(`/operations/${id}`, body, version),
   reverseOperation: (id: string, body: { reason: string; date?: string }, key: string) => post<T.OperationDetail>(`/operations/${id}/reverse`, body, key),
   previewOperationCorrection: (id: string, body: OperationCorrectionBody) => post<T.Preview>(`/operations/${id}/correct/preview`, body),
-  correctOperation: (id: string, body: OperationCorrectionBody & { reason: string; previewToken: string }, key: string) => post<T.Preview>(`/operations/${id}/correct`, body, key),
+  correctOperation: (id: string, body: OperationCorrectionBody & { reason: string; previewToken: string }, key: string) => spend<T.Preview>(`/operations/${id}/correct`, body, key),
 
   contacts: async (status?: string) => (await get<{ items: T.Contact[] }>("/contacts", { status })).items,
   contact: (id: string) => get<T.Contact>(`/contacts/${id}`),
@@ -81,12 +84,12 @@ export const api = {
   cardAdvisor: (date?: string) => get<T.Preview>("/cards/advisor", { date }),
 
   previewLoan: (body: LoanBody) => post<T.Preview>("/loans/preview", body),
-  createLoan: (body: LoanBody & { previewToken: string }, key: string) => post<T.Preview>("/loans", body, key),
+  createLoan: (body: LoanBody & { previewToken: string }, key: string) => spend<T.Preview>("/loans", body, key),
   previewLoanPayment: (id: string, body: LoanPaymentBody) => post<T.Preview>(`/loans/${id}/payments/preview`, body),
-  payLoan: (id: string, body: LoanPaymentBody & { previewToken: string }, key: string) => post<T.Preview>(`/loans/${id}/payments`, body, key),
+  payLoan: (id: string, body: LoanPaymentBody & { previewToken: string }, key: string) => spend<T.Preview>(`/loans/${id}/payments`, body, key),
   reverseLoanPayment: (paymentId: string, reason: string, key: string) => post<T.Preview>(`/loan-payments/${paymentId}/reverse`, { reason }, key),
   previewPayoff: (id: string, body: { accountId: string; paidOn?: string }) => post<T.Preview>(`/loans/${id}/payoff/preview`, body),
-  payoffLoan: (id: string, body: { accountId: string; paidOn?: string; previewToken: string }, key: string) => post<T.Preview>(`/loans/${id}/payoff`, body, key),
+  payoffLoan: (id: string, body: { accountId: string; paidOn?: string; previewToken: string }, key: string) => spend<T.Preview>(`/loans/${id}/payoff`, body, key),
   previewLateFees: (id: string, body: LateFeeBody) => post<T.Preview>(`/loans/${id}/late-fees/preview`, body),
   applyLateFees: (id: string, body: LateFeeBody & { previewToken: string }, key: string) => post<T.Preview>(`/loans/${id}/late-fees`, body, key),
   previewCapitalize: (id: string) => post<T.Preview>(`/loans/${id}/capitalize/preview`),
@@ -121,7 +124,7 @@ export const api = {
   setRecurringStatus: (id: string, action: "pause" | "resume" | "archive") => post<T.RecurringTemplate>(`/recurring/templates/${id}/${action}`),
   deleteRecurring: (id: string) => post<{ id: string; deleted: true }>(`/recurring/templates/${id}/delete`),
   recurringPending: (within = 7) => get<{ due: T.Occurrence[]; upcoming: Array<{ templateId: string; name: string; kind: string; dueDate: string; amount: string }> }>("/recurring/pending", { within }),
-  confirmOccurrence: (id: string, body: OccurrenceConfirmBody, key: string) => post<{ occurrence: T.Occurrence; operation: T.OperationDetail }>(`/recurring/occurrences/${id}/confirm`, body, key),
+  confirmOccurrence: (id: string, body: OccurrenceConfirmBody, key: string) => spend<{ occurrence: T.Occurrence; operation: T.OperationDetail }>(`/recurring/occurrences/${id}/confirm`, body, key),
   skipOccurrence: (id: string, note?: string) => post<T.Occurrence>(`/recurring/occurrences/${id}/skip`, { note }),
   linkOccurrence: (id: string, operationId: string) => post<T.Preview>(`/recurring/occurrences/${id}/link`, { operationId }),
   reopenOccurrence: (id: string) => post<T.Occurrence>(`/recurring/occurrences/${id}/reopen`),
@@ -147,7 +150,7 @@ export const api = {
 
   refunds: async (status?: string, contactId?: string) => (await get<{ items: T.Refund[] }>("/refunds", { status, contactId })).items,
   createRefund: (body: { receiptId: string; amount: string; reason: string }, key: string) => post<T.Refund>("/refunds", body, key),
-  payRefund: (id: string, body: { accountId: string; paidOn?: string; note?: string }, key: string) => post<T.Refund>(`/refunds/${id}/pay`, body, key),
+  payRefund: (id: string, body: { accountId: string; paidOn?: string; note?: string }, key: string) => spend<T.Refund>(`/refunds/${id}/pay`, body, key),
   cancelRefund: (id: string, reason: string, key: string) => post<T.Refund>(`/refunds/${id}/cancel`, { reason }, key),
   reverseRefund: (id: string, reason: string, key: string) => post<T.Refund>(`/refunds/${id}/reverse`, { reason }, key),
 
@@ -187,7 +190,7 @@ export const api = {
   exitSeat: (seatId: string, body: { reason: string; previewToken: string }, key: string) => post<T.Preview>(`/seats/${seatId}/exit`, body, key),
 
   cycle: (id: string) => get<T.CycleDetail>(`/billing-cycles/${id}`),
-  paySupplier: (cycleId: string, body: { accountId: string; amount: string; paidOn?: string; note?: string }, key: string) => post(`/billing-cycles/${cycleId}/supplier-payment`, body, key),
+  paySupplier: (cycleId: string, body: { accountId: string; amount: string; paidOn?: string; note?: string }, key: string) => spend(`/billing-cycles/${cycleId}/supplier-payment`, body, key),
 
   reverseSupplierPayment: (id: string, reason: string, key: string) => post(`/supplier-payments/${id}/reverse`, { reason }, key),
 
@@ -216,7 +219,7 @@ export const api = {
   proposal: (id: string) => get<T.Proposal>(`/capture/proposals/${id}`),
   patchProposal: (id: string, body: ProposalPatchBody, version: number) => patch<T.Proposal>(`/capture/proposals/${id}`, body, version),
   previewProposal: (id: string) => post<T.AcceptPreview>(`/capture/proposals/${id}/preview`),
-  acceptProposal: (id: string, body: { previewToken: string; acknowledgeDuplicates?: boolean; acceptReserveShortfall?: boolean }, key: string) => post<{ alreadyAccepted: boolean; proposal: T.Proposal; operation: { id: string } }>(`/capture/proposals/${id}/accept`, body, key),
+  acceptProposal: (id: string, body: { previewToken: string; acknowledgeDuplicates?: boolean }, key: string) => spend<{ alreadyAccepted: boolean; proposal: T.Proposal; operation: { id: string } }>(`/capture/proposals/${id}/accept`, body, key),
   linkProposal: (id: string, operationId: string) => post<T.Proposal>(`/capture/proposals/${id}/link`, { operationId }),
   discardProposal: (id: string) => post<T.Proposal>(`/capture/proposals/${id}/discard`),
   undoProposal: (id: string, reason: string) => post<T.Proposal>(`/capture/proposals/${id}/undo`, { reason }),
@@ -248,7 +251,7 @@ export const api = {
   previewBankChange: (id: string, body: BankChangeBody) => post<T.BankChangePreview>(`/bank-loans/${id}/changes/preview`, body),
   applyBankChange: (id: string, body: BankChangeBody & { previewToken: string; acknowledgeWarnings?: boolean }, key: string) => post<T.BankLoan>(`/bank-loans/${id}/changes`, body, key),
   previewBankPayment: (id: string, body: BankPaymentBody) => post<T.BankPaymentPreview>(`/bank-loans/${id}/payments/preview`, body),
-  payBankLoan: (id: string, body: BankPaymentBody & { previewToken: string; acceptReserveShortfall?: boolean }, key: string) => post<{ paymentId: string; loan: T.BankLoan }>(`/bank-loans/${id}/payments`, body, key),
+  payBankLoan: (id: string, body: BankPaymentBody & { previewToken: string }, key: string) => spend<{ paymentId: string; loan: T.BankLoan }>(`/bank-loans/${id}/payments`, body, key),
   reverseBankPayment: (paymentId: string, reason: string, key: string) => post<T.BankLoan>(`/bank-loans/payments/${paymentId}/reverse`, { reason }, key),
 
   // ---- Entrega 5 ----
@@ -309,7 +312,7 @@ export interface RecurringBody {
   name: string; kind: "income" | "expense"; accountId: string; amount: string; categoryId?: string | null; contactId?: string | null; description?: string;
   interval: T.Interval; startDate: string; endDate?: string | null;
 }
-export interface OccurrenceConfirmBody { amount?: string; accountId?: string; date?: string; description?: string; categoryId?: string | null; goalDeductions?: Array<{ goalId: string; amount: string }>; acceptReserveShortfall?: boolean }
+export interface OccurrenceConfirmBody { amount?: string; accountId?: string; date?: string; description?: string; categoryId?: string | null }
 
 export interface QuotaChangeBody { newQuota: string; effectiveFrom: string; mode: "per_renewal" | "lump"; reason: string }
 export interface CourtesyBody { kind: "cycles" | "until_date" | "permanent"; cycles?: number; untilDate?: string; reason: string; debtHandling?: "keep" | "convert" }
@@ -332,7 +335,8 @@ export interface ReceiptBody {
   allocations: Array<{ obligationId: string; amount: string }>; reserveRemainder?: { subscriptionId: string } | null;
 }
 
-/** Mensajes en español para los códigos de error de la API (docs 13 §3). El servidor devuelve códigos estables; el texto vive aquí. */
+/** Mensajes en español para los códigos de error de la API (docs 13 §3). El servidor devuelve códigos estables; el texto vive aquí.
+ * Los que llevan un nombre propio en el mensaje (ACCOUNT_NAME_EXISTS, CONTACT_NAME_EXISTS, CATEGORY_KIND_MISMATCH, ACCOUNT_HAS_RESERVES) no están: se muestra el del servidor. */
 export const ERROR_TEXT: Record<string, string> = {
   UNAUTHENTICATED: "Tu sesión expiró. Vuelve a entrar.",
   NETWORK_ERROR: "No hay conexión con el servidor. Revisa tu internet.",
@@ -377,7 +381,7 @@ export const ERROR_TEXT: Record<string, string> = {
   SUBSCRIPTION_SUSPENDED: "El servicio está suspendido.",
   SUBSCRIPTION_NOT_SUSPENDED: "El servicio no está suspendido.",
   REACTIVATE_DATE_INVALID: "La fecha de renovación debe ser posterior al inicio del último ciclo.",
-  CALENDAR_CHANGE_BLOCKED: "Hay ciclos futuros con cargos o pago. Deshazlos antes de este cambio.",
+  CALENDAR_CHANGE_BLOCKED: "El próximo ciclo ya tiene un pago registrado (tuyo al proveedor o de alguien). Deshaz ese pago antes de este cambio.",
   CALENDAR_CHANGE_UNSUPPORTED: "Hay un cambio de precio programado alrededor de este ciclo. Resuélvelo primero.",
   SEAT_ALREADY_ENDING: "La plaza ya tiene una fecha de baja.",
   EXIT_OWNER_SEAT: "Tu propia plaza no se puede dar de baja.",
@@ -406,6 +410,9 @@ export const ERROR_TEXT: Record<string, string> = {
   BANK_LOAN_IN_USE: "Este préstamo ya tiene pagos registrados y no se puede eliminar. Puedes marcarlo como cerrado.",
   GOAL_IN_USE: "Esta meta ya tiene historial de reservas y no se puede eliminar. Puedes archivarla.",
   GOAL_RESERVE_CONFLICT: "Este gasto usa dinero reservado para una meta: elige de qué meta se descuenta o acepta el faltante.",
+  NEGATIVE_BALANCE: "La cuenta no tiene saldo suficiente y quedaría en negativo.",
+  MONEY_DECISION_CANCELLED: "No se registró nada. Puedes cambiar el importe o la cuenta, o volver a intentarlo.",
+  REVERSAL_BEFORE_ORIGINAL: "La reversión no puede tener una fecha anterior a la del movimiento original.",
   GOAL_DEDUCTION_INSUFFICIENT: "Lo descontado de las metas no cubre el dinero reservado que usa este gasto.",
   GOAL_DEDUCTION_EXCEEDS: "Una meta no tiene tanto reservado en esa cuenta.",
   INSUFFICIENT_FREE_BALANCE: "La cuenta no tiene tanto dinero libre para reservar.",

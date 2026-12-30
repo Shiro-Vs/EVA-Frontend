@@ -117,7 +117,7 @@ export function BudgetNewScreen() {
     <Screen title="Nuevo presupuesto" footer={<Button title="Crear presupuesto" busy={save.busy} disabled={!canCreate} onPress={async () => { if (await save.submit()) done("/budgets"); }} />}>
       <Card>
         <Field label="Nombre" value={name} onChangeText={(v) => { setName(v); save.resetKey(); }} placeholder="Ej. Comida" autoCapitalize="sentences" />
-        <CategoryPicker label="Categoría (vacío = todo tu gasto)" value={categoryId} onChange={setCategoryId} />
+        <CategoryPicker label="Categoría (vacío = todo tu gasto)" kind="expense" value={categoryId} onChange={setCategoryId} />
         {categoryId && <Choice label="¿Incluye sus subcategorías?" value={children} onChange={setChildren} options={[{ id: "yes", label: "Sí" }, { id: "no", label: "No" }]} />}
         <Choice label="Cada cuánto se reinicia" value={period} onChange={setPeriod} options={[{ id: "weekly", label: "Semanal" }, { id: "monthly", label: "Mensual" }, { id: "yearly", label: "Anual" }]} />
         <MoneyField label="Límite de gasto" value={limit} onChange={setLimit} />

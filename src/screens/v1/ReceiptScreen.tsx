@@ -10,7 +10,7 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { humanDate, humanRange, isIsoDate, todayLocalIso } from "../../utils/dates";
-import { cmpMoney, formatSoles, normalizeMoneyInput, suggestAllocation } from "../../utils/money";
+import { cmpMoney, collectable, formatSoles, normalizeMoneyInput, suggestAllocation } from "../../utils/money";
 import { SkeletonScreen } from "../../components/common/Skeleton";
 import { notifySaved, operationIdOf } from "../../utils/saved";
 
@@ -85,7 +85,8 @@ export default function ReceiptScreen() {
 
   return (
     <Screen title="Registrar cobro" footer={<Button title="Confirmar cobro" onPress={confirm} busy={save.busy} disabled={!canConfirm} />}>
-      <Card outlined><Txt bold size={17}>{statement.data!.contact.name}</Txt><Txt size={12} muted>Debe {formatSoles(statement.data!.totals.pending)} en {payables.length} concepto{payables.length === 1 ? "" : "s"}</Txt></Card>
+      <Card outlined><Txt bold size={17}>{statement.data!.contact.name}</Txt><Txt size={12} muted>Debe {formatSoles(collectable(statement.data!.totals))} en {payables.length} concepto{payables.length === 1 ? "" : "s"}</Txt>
+        {cmpMoney(statement.data!.totals.receivables ?? "0.00", "0.00") > 0 && <Txt size={12} muted>Además, {formatSoles(statement.data!.totals.receivables)} en cuentas por cobrar: se cobran desde su propio registro.</Txt>}</Card>
 
       <Card>
         <Field label="Importe recibido (S/)" value={amount} onChangeText={(t) => { setAmount(t); save.resetKey(); }} placeholder="40.00" keyboardType="decimal-pad" error={amount && !amountNorm ? "Importe inválido" : undefined} />

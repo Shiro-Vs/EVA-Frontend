@@ -7,7 +7,7 @@ import { Button, Card, Chip, ErrorBox, Heading, KV, LinkRow, Money, RowLink, Scr
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
-import { humanDate, humanRange } from "../../utils/dates";
+import { chargeChip, humanDate, humanRange } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
 import { openWhatsApp, shareText } from "../../utils/share";
 import { SkeletonScreen } from "../../components/common/Skeleton";
@@ -27,6 +27,7 @@ export default function ContactDetailScreen({ contactId }: { contactId: string }
   const s = st.data;
   const owes = cmpMoney(s.totals.pending, "0.00") > 0;
   const phone = contacts.data?.find((c) => c.id === contactId)?.phone ?? null;
+  const receivables = s.receivables ?? [];
   const openLoans = (s.loans ?? []).filter((l) => l.status === "open");
 
   return (
@@ -36,7 +37,7 @@ export default function ContactDetailScreen({ contactId }: { contactId: string }
         <Card style={{ flex: 1 }}><Txt muted size={13}>Saldo a favor</Txt><Money value={credit.data?.total ?? "0.00"} size={24} numberOfLines={1} adjustsFontSizeToFit tone="income" />{cmpMoney(s.totals.creditReserved, "0.00") > 0 && <Txt size={12} muted>{formatSoles(s.totals.creditReserved)} reservado</Txt>}</Card>
       </View>
 
-      {s.services.length === 0 && openLoans.length === 0 && <Card><Txt muted>Sin servicios ni préstamos todavía.</Txt></Card>}
+      {s.services.length === 0 && openLoans.length === 0 && receivables.length === 0 && <Card><Txt muted>Sin servicios ni préstamos todavía.</Txt></Card>}
       {s.services.map((svc) => (
         <View key={svc.subscriptionId} style={{ gap: 8 }}>
           <Heading>{svc.name}</Heading>
@@ -51,7 +52,7 @@ export default function ContactDetailScreen({ contactId }: { contactId: string }
                   <Txt size={12} muted>Vence el {humanDate(c.dueDate)} · cargo {formatSoles(c.net)}{c.applied !== "0.00" ? ` · pagado ${formatSoles(c.applied)}` : ""}</Txt>
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
-                  {c.overdue ? <Chip status="overdue" /> : <Chip status={c.paymentStatus} />}
+                  <Chip status={chargeChip(c)} />
                   <Money value={c.pending} size={14} />
                 </View>
               </View>
@@ -59,6 +60,22 @@ export default function ContactDetailScreen({ contactId }: { contactId: string }
           ))}
         </View>
       ))}
+
+      {receivables.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <Heading>Cuentas por cobrar</Heading>
+          {receivables.map((r) => (
+            <RowLink key={r.id} onPress={() => router.push(`/receivable/${r.id}` as never)}>
+              <Ionicons name="cash-outline" size={22} color={colors.incomeStrong} />
+              <View style={{ flex: 1 }}>
+                <Txt bold>{r.concept}</Txt>
+                <Txt size={12} muted>{r.dueDate ? `${r.overdue ? "Venció" : "Vence"} el ${humanDate(r.dueDate)}` : `Del ${humanDate(r.earnedOn)}`}</Txt>
+              </View>
+              <Money value={r.pending} size={14} tone="income" />
+            </RowLink>
+          ))}
+        </View>
+      )}
 
       {openLoans.length > 0 && (
         <View style={{ gap: 8 }}>

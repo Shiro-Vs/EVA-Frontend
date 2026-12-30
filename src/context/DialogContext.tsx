@@ -1,5 +1,7 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { setMoneyAsker, type MoneyAnswer, type MoneyQuestion } from "../api/moneyDecision";
 import EVADialog, { type DialogSpec } from "../components/common/EVADialog";
+import MoneyDecisionDialog from "../components/common/MoneyDecisionDialog";
 import { explainError } from "../utils/explainError";
 
 interface DialogApi {
@@ -44,6 +46,19 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
     next();
   }, [next]);
 
+  // Preguntas de dinero (saldo negativo, dinero de metas): las pide la capa de la API, de a una.
+  const [money, setMoney] = useState<{ n: number; q: MoneyQuestion; resolve: (a: MoneyAnswer | null) => void } | null>(null);
+  useEffect(() => {
+    let last: Promise<unknown> = Promise.resolve();
+    let n = 0;
+    setMoneyAsker((q) => {
+      const mine = last.then(() => new Promise<MoneyAnswer | null>((resolve) => setMoney({ n: ++n, q, resolve })));
+      last = mine;
+      return mine;
+    });
+    return () => setMoneyAsker(undefined);
+  }, []);
+
   const api = useMemo<DialogApi>(() => ({
     confirm: (o) => show({ kind: o.danger ? "danger" : "confirm", title: o.title, message: o.message, details: o.details, confirmLabel: o.confirmLabel, cancelLabel: o.cancelLabel }),
     notify: async (o) => { await show({ kind: "info", ...o } as DialogSpec); },
@@ -55,6 +70,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={api}>
       {children}
       <EVADialog spec={spec} onResult={onResult} />
+      {money && <MoneyDecisionDialog key={money.n} question={money.q} onAnswer={(a) => { setMoney(null); money.resolve(a); }} />}
     </Ctx.Provider>
   );
 }

@@ -4,7 +4,9 @@ import { Text, TextInput } from "react-native";
 import { act, create } from "react-test-renderer";
 import { api } from "../../api/client";
 import { fromCache } from "../../api/http";
-import { AccountPicker } from "../../components/v1/forms";
+import MoneyDecisionDialog from "../../components/common/MoneyDecisionDialog";
+import type { MoneyAnswer, MoneyQuestion } from "../../api/moneyDecision";
+import { AccountPicker, CategoryPicker } from "../../components/v1/forms";
 import { shiftIsoDays, todayLocalIso } from "../../utils/dates";
 import { OperationNewScreen } from "../e2/money";
 import { MonthlyReportScreen } from "../e5/reports";
@@ -131,5 +133,82 @@ describe("Selector de cuenta con la lista guardada", () => {
     await mount("b", [acc("a", true), acc("b")]);
     await act(async () => arrive([acc("a", true), acc("b")]));
     expect(value).toBe("b");
+  });
+});
+
+describe("Aviso de saldo negativo y dinero de metas", () => {
+  const negative = { accountId: "a1", accountName: "Efectivo", balance: "10.00", balanceAfter: "-40.00" };
+  const goal = (n: string, reserved: string) => ({ goalId: n, name: n, reserved });
+  let answer: MoneyAnswer | null | undefined;
+  const open = async (question: MoneyQuestion) => { answer = undefined; await act(async () => { tree = create(<MoneyDecisionDialog question={question} onAnswer={(a) => { answer = a; }} />); }); };
+  const confirmDisabled = () => tree.root.findAll((n) => n.props.title === "Registrar igual")[0]!.props.disabled;
+
+  it("saldo negativo: dice cuánto hay y en cuánto queda; aceptar o cancelar", async () => {
+    await open({ negative, reserve: null });
+    expect(texts().join("|")).toContain("«Efectivo» tiene S/\u00A010.00 y quedaría en -S/\u00A040.00.");
+    await tap("Registrar igual");
+    expect(answer).toEqual({ acceptNegativeBalance: true });
+    await tap("Cancelar");
+    expect(answer).toBeNull();
+  });
+
+  it("una meta: no deja confirmar hasta elegir, y descuenta justo lo usado", async () => {
+    await open({ negative: null, reserve: { eaten: "20.00", goals: [goal("Viaje", "30.00")] } });
+    expect(confirmDisabled()).toBe(true);
+    await tap("Descontarlo de la meta");
+    await tap("Registrar igual");
+    expect(answer).toEqual({ goalDeductions: [{ goalId: "Viaje", amount: "20.00" }] });
+  });
+
+  it("no tocar lo apartado, con la cuenta además en negativo", async () => {
+    await open({ negative, reserve: { eaten: "20.00", goals: [goal("Viaje", "30.00")] } });
+    await tap("No tocar lo apartado");
+    await tap("Registrar igual");
+    expect(answer).toEqual({ acceptNegativeBalance: true, acceptReserveShortfall: true });
+  });
+
+  it("varias metas: propone un reparto editable y exige cubrir lo usado", async () => {
+    await open({ negative: null, reserve: { eaten: "50.00", goals: [goal("Viaje", "30.00"), goal("Laptop", "40.00")] } });
+    await tap("Descontarlo de las metas");
+    const fields = () => tree.root.findAll((n) => n.type === TextInput);
+    expect(fields().map((f) => f.props.value)).toEqual(["30.00", "20.00"]);
+    await act(async () => { fields()[0]!.props.onChangeText("5"); });
+    expect(confirmDisabled()).toBe(true);
+    await act(async () => { fields()[1]!.props.onChangeText("41"); });
+    expect(texts()).toContain("Una meta no tiene tanto apartado en esta cuenta.");
+    await act(async () => { fields()[0]!.props.onChangeText("10"); fields()[1]!.props.onChangeText("40"); });
+    await tap("Registrar igual");
+    expect(answer).toEqual({ goalDeductions: [{ goalId: "Viaje", amount: "10.00" }, { goalId: "Laptop", amount: "40.00" }] });
+  });
+});
+
+describe("Selector de categoría según gasto o ingreso", () => {
+  const mount = async (initial: string | null, kind: "income" | "expense") => {
+    mocked.categories = jest.fn(async () => [{ id: "sueldo", name: "Sueldo", kind: "income", children: [] }, { id: "comida", name: "Comida", kind: "expense", children: [] }, { id: "otros", name: "Otros", kind: "both", children: [] }]);
+    const seen: { value: string | null; set?: (k: "income" | "expense") => void } = { value: initial };
+    const Host = () => {
+      const [v, setV] = React.useState(initial);
+      const [k, setK] = React.useState(kind);
+      seen.value = v; seen.set = setK;
+      return <CategoryPicker value={v} onChange={setV} kind={k} />;
+    };
+    await act(async () => { tree = create(<Host />); });
+    return seen;
+  };
+
+  it("al cambiar de gasto a ingreso suelta la que ya no sirve y conserva la que sirve para ambos", async () => {
+    const a = await mount("comida", "expense");
+    await act(async () => { a.set!("income"); });
+    expect(a.value).toBeNull();
+    await act(async () => tree.unmount());
+    const b = await mount("otros", "expense");
+    await act(async () => { b.set!("income"); });
+    expect(b.value).toBe("otros");
+  });
+
+  it("una categoría guardada que no corresponde no se borra sola: se avisa", async () => {
+    const a = await mount("sueldo", "expense");
+    expect(a.value).toBe("sueldo");
+    expect(texts().join("|")).toContain("«Sueldo» es solo de ingresos: elige otra.");
   });
 });

@@ -1,6 +1,6 @@
-import { addMonthsIso, humanDate, humanRange, isIsoDate, todayLocalIso } from "../dates";
+import { addMonthsIso, chargeChip, humanDate, humanRange, isIsoDate, shiftIsoDays, todayLocalIso } from "../dates";
 import { intervalLabel } from "../intervals";
-import { cmpMoney, formatSoles, normalizeMoneyInput, pctOf, suggestAllocation } from "../money";
+import { cmpMoney, collectable, formatSoles, normalizeMoneyInput, pctOf, suggestAllocation } from "../money";
 
 describe("formatSoles", () => {
   it.each([
@@ -75,4 +75,20 @@ describe("intervalLabel", () => {
     [{ unit: "month", count: 1 }, "mensual"], [{ unit: "month", count: 3 }, "cada 3 meses"], [{ unit: "year", count: 1 }, "anual"],
     [{ unit: "week", count: 1 }, "semanal"], [{ unit: "day", count: 15 }, "cada 15 días"],
   ] as const)("%j → %s", (iv, e) => expect(intervalLabel({ ...iv })).toBe(e));
+});
+
+describe("cobros a personas y cargos adelantados", () => {
+  it("lo cobrable deja fuera las cuentas por cobrar y nunca es negativo", () => {
+    expect(collectable({ pending: "80.00", receivables: "30.50" })).toBe("49.50");
+    expect(collectable({ pending: "80.00" })).toBe("80.00"); // servidor anterior: no informa las cuentas por cobrar
+    expect(collectable({ pending: "10.00", receivables: "30.00" })).toBe("0.00");
+  });
+  it("el cargo de un ciclo que aún no empieza está «por vencer»", () => {
+    const c = (start: string, over: Partial<{ overdue: boolean; paymentStatus: string }> = {}) => chargeChip({ overdue: false, paymentStatus: "unpaid", cycle: { start }, ...over });
+    const today = todayLocalIso();
+    expect(c(shiftIsoDays(today, 3))).toBe("upcoming");
+    expect(c(shiftIsoDays(today, 3), { paymentStatus: "paid" })).toBe("paid");
+    expect(c(today)).toBe("unpaid");
+    expect(c(shiftIsoDays(today, -3), { overdue: true })).toBe("overdue");
+  });
 });

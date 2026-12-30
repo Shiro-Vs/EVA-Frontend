@@ -6,7 +6,7 @@ import { api, type CalendarChangeBody } from "../../api/client";
 import type { DeleteSubscriptionPreview, Interval } from "../../api/types";
 import BottomSheet from "../../components/common/BottomSheet";
 import { Choice, DateField, FlowResult, FutureCyclePicker, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, ErrorBox, Field, Heading, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
@@ -116,10 +116,10 @@ export function ServiceManageScreen() {
     deletePreview.impact.supplierPayments > 0
       ? `Se perderá el registro de ${deletePreview.impact.supplierPayments} ${deletePreview.impact.supplierPayments === 1 ? "pago" : "pagos"} al proveedor dentro del servicio (tus movimientos y saldos de cuenta no se borran).`
       : null,
-    deletePreview.impact.appliedPaymentsCount > 0
+    !deletePreview.creditToContacts && deletePreview.impact.appliedPaymentsCount > 0
       ? `Los ${formatSoles(deletePreview.impact.appliedPaymentsTotal)} ya cobrados a participantes quedarán como crédito libre en sus contactos.`
       : null,
-    deletePreview.impact.activeReservations > 0
+    !deletePreview.creditToContacts && deletePreview.impact.activeReservations > 0
       ? `Se liberarán ${formatSoles(deletePreview.impact.activeReservationsTotal)} en anticipos reservados (pasarán a crédito libre).`
       : null,
     deletePreview.impact.calendarChanges > 0
@@ -242,6 +242,18 @@ export function ServiceManageScreen() {
                     </View>
                   </Card>
                 </View>
+
+                {(deletePreview.creditToContacts ?? []).length > 0 && (
+                  <View style={{ gap: 8 }}>
+                    <Txt bold size={14}>Saldo a favor que les quedará ({formatSoles(deletePreview.totalCreditToContacts)})</Txt>
+                    <Card outlined>
+                      <View style={{ gap: 6 }}>
+                        {deletePreview.creditToContacts!.map((c) => <KV key={c.contactId} label={c.contactName} value={formatSoles(c.amount)} />)}
+                        <Txt size={12} muted>Es lo que ya te pagaron por este servicio: podrás aplicarlo a otra deuda o devolverlo.</Txt>
+                      </View>
+                    </Card>
+                  </View>
+                )}
 
                 {deletePreview.pendingDebts.length > 0 && (
                   <View style={{ gap: 8 }}>

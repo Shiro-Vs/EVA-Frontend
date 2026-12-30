@@ -33,6 +33,7 @@ export interface HistorySummary {
   shareText: string;
   services: HistoryService[];
   openLoans: HistoryLoan[];
+  receivables: Array<{ id: string; concept: string; pending: string; dueDate: string | null; overdue: boolean }>;
 }
 
 const ZERO = "0.00";
@@ -76,6 +77,7 @@ function toSummary(
         openedOn: l.openedOn,
         origin: l.origin,
       })),
+    receivables: (st.receivables ?? []).map((r) => ({ id: r.id, concept: r.concept, pending: r.pending, dueDate: r.dueDate, overdue: r.overdue })),
   };
 }
 

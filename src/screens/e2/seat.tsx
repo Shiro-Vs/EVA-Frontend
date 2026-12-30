@@ -10,7 +10,7 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
-import { humanDate, humanRange, isIsoDate } from "../../utils/dates";
+import { chargeChip, humanDate, humanRange, isIsoDate } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
 import { SkeletonScreen } from "../../components/common/Skeleton";
 
@@ -126,7 +126,7 @@ export function SeatScreen() {
                   <Txt size={12} muted>Vence {humanDate(c.dueDate)} · cargo {formatSoles(c.net)}{cmpMoney(c.adjustments, "0.00") !== 0 ? ` · ajustes ${formatSoles(c.adjustments)}` : ""}{cmpMoney(c.applied, "0.00") > 0 ? ` · pagado ${formatSoles(c.applied)}` : ""}</Txt>
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
-                  {c.overdue ? <Chip status="overdue" /> : <Chip status={c.paymentStatus} />}
+                  <Chip status={chargeChip(c)} />
                   <Money value={c.pending} size={14} />
                 </View>
               </View>

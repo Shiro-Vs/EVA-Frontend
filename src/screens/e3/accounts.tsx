@@ -297,7 +297,7 @@ export function InstallmentNewScreen() {
         <DateField label="Vence la primera cuota" value={first} onChange={(v) => { setFirst(v); save.resetKey(); }} />
         <DateField label="Fecha de la compra" value={date} optional onChange={(v) => { setDate(v); save.resetKey(); }} />
         <Field label="Descripción (opcional)" value={desc} onChangeText={(v) => { setDesc(v); save.resetKey(); }} autoCapitalize="sentences" />
-        <CategoryPicker label="Categoría" value={cat} onChange={(v) => { setCat(v); save.resetKey(); }} />
+        <CategoryPicker label="Categoría" kind="expense" value={cat} onChange={(v) => { setCat(v); save.resetKey(); }} />
       </Card>
       <Notice tone="info">Se registra UN gasto por el total (sube la deuda de la tarjeta). Las cuotas son solo el calendario.</Notice>
       {save.error && <Notice tone="err">{save.error}</Notice>}
@@ -668,7 +668,6 @@ export function OccurrenceScreen() {
   const [account, setAccount] = useState<string | null>(null);
   const [date, setDate] = useState("");
   const [opId, setOpId] = useState<string | null>(null);
-  const [accept, setAccept] = useState(false);
 
   const normAmount = normalizeMoneyInput(amount);
   const amountInvalid = amount.trim() !== "" && (!normAmount || cmpMoney(normAmount, "0.00") <= 0);
@@ -678,13 +677,11 @@ export function OccurrenceScreen() {
     ...(normAmount && cmpMoney(normAmount, "0.00") > 0 ? { amount: normAmount } : {}),
     ...(account ? { accountId: account } : {}),
     ...(date ? { date } : {}),
-    ...(accept ? { acceptReserveShortfall: true } : {}),
   }, key));
   const link = useSubmit(async () => api.linkOccurrence(id, opId!));
   const skip = useSubmit(async () => api.skipOccurrence(id));
   if (pend.loading && !pend.data) return <Screen title="Ocurrencia"><SkeletonScreen /></Screen>;
   if (!occ) return <Screen title="Ocurrencia"><Notice tone="info">Esta ocurrencia ya se decidió.</Notice></Screen>;
-  const goalConflict = confirm.error?.includes("dinero reservado");
   return (
     <Screen title={occ.templateName} subtitle={`${occ.kind === "income" ? "Ingreso" : "Gasto"} esperado del ${humanDate(occ.dueDate)} · ${formatSoles(occ.amount)}`}>
       <Choice value={mode} onChange={setMode} options={[{ id: "confirm", label: "Registrar ahora" }, { id: "link", label: "Ya lo registré: vincular" }]} />
@@ -693,7 +690,6 @@ export function OccurrenceScreen() {
           <MoneyField label={`Importe (esperado ${formatSoles(occ.amount)})`} value={amount} optional onChange={(v) => { setAmount(v); confirm.resetKey(); }} />
           <AccountPicker label="Cuenta (si es otra)" value={account} excludeTypes={occ.kind === "income" ? ["credit"] : undefined} onChange={(v) => { setAccount(v); confirm.resetKey(); }} />
           <DateField label="Fecha (si no es la esperada)" value={date} optional onChange={(v) => { setDate(v); confirm.resetKey(); }} />
-          {goalConflict && <Button title={accept ? "Aceptado el faltante: confirma de nuevo" : "Aceptar que lo reservado supere el saldo"} variant="secondary" onPress={() => { setAccept(true); confirm.resetKey(); }} />}
           <Button title="Confirmar y registrar" busy={confirm.busy} disabled={amountInvalid || dateInvalid} onPress={async () => { const r = await confirm.submit(); if (r) { notifySaved("Movimiento registrado", operationIdOf(r)); done("/recurring"); } }} />
           <Button title="Omitir esta vez" variant="secondary" busy={skip.busy} onPress={async () => { if (await skip.submit()) done("/recurring"); }} />
           {(confirm.error || skip.error) && <Notice tone="err">{confirm.error ?? skip.error}</Notice>}

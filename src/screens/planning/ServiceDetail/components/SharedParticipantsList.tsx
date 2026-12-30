@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Charge } from "../../../../api/types";
 import { Button } from "../../../../components/v1/ui";
 import { useAppTheme } from "../../../../hooks/useAppTheme";
-import { humanDate } from "../../../../utils/dates";
+import { chargeChip, humanDate } from "../../../../utils/dates";
 import { cmpMoney, formatSoles } from "../../../../utils/money";
 
 interface SharedParticipantsListProps {
@@ -25,7 +25,7 @@ export const SharedParticipantsList: React.FC<SharedParticipantsListProps> = ({ 
     if (c.paymentStatus === "paid") return { fg: colors.incomeStrong, bar: colors.income, label: "Pagado", icon: "checkmark-circle" as const };
     if (c.paymentStatus === "partial") return { fg: colors.warningStrong, bar: colors.warning, label: c.overdue ? "Parcial · vencido" : "Parcial", icon: "contrast-outline" as const };
     if (c.overdue) return { fg: colors.expenseStrong, bar: colors.expense, label: "Vencido", icon: "alert-circle" as const };
-    return { fg: colors.textSecondary, bar: colors.muted, label: "Pendiente", icon: "time-outline" as const };
+    return { fg: colors.textSecondary, bar: colors.muted, label: chargeChip(c) === "upcoming" ? "Por vencer" : "Pendiente", icon: "time-outline" as const };
   };
 
   if (charges.length === 0) {

@@ -66,6 +66,15 @@ export function suggestAllocation(amount: string, items: Array<{ id: string; pen
   return out;
 }
 
+/** Suma importes ya escritos o recibidos, solo para comprobar un reparto antes de enviarlo. */
+export const sumMoney = (list: string[]): string => fromCents(list.reduce((a, s) => a + toCents(s), 0n));
+
+/** Lo que se puede cobrar a una persona con «Registrar cobro»: lo pendiente menos sus cuentas por cobrar, que se cobran desde su propio registro. */
+export const collectable = (t: { pending: string; receivables?: string }): string => {
+  const c = toCents(t.pending) - toCents(t.receivables ?? "0.00");
+  return fromCents(c > 0n ? c : 0n);
+};
+
 /** Porcentaje (0–100) de `part` sobre `whole`, solo para dibujar barras de progreso. */
 export function pctOf(part: string, whole: string): number {
   const w = toCents(whole);

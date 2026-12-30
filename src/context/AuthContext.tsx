@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Platform } from "react-native";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState, Platform } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { api } from "../api/client";
 import { NO_NATIVE, nativeGoogleAvailable, nativeGoogleIdToken } from "../api/googleNative";
@@ -8,6 +8,7 @@ import * as sb from "../api/supabaseAuth";
 import { ApiError, session } from "../api/http";
 import type { Profile } from "../api/types";
 import { User } from "../interfaces/User";
+import { deviceTimeZone, syncTimeZone } from "../utils/timeZone";
 
 interface AuthContextType {
   /** Forma heredada que usan el guardia de rutas y las pantallas antiguas. */
@@ -36,6 +37,9 @@ const PROFILE_KEY = "eva.profile";
 const leerPerfil = async (): Promise<Profile | null> => {
   try { const raw = await storage.get(PROFILE_KEY); return raw ? (JSON.parse(raw) as Profile) : null; } catch { return null; }
 };
+
+/** Perfil al empezar una sesión: recién leído y ya con la zona horaria de este teléfono. */
+const loadProfile = async (): Promise<Profile> => syncTimeZone(await api.me());
 
 const toUser = (p: Profile): User => ({
   uid: p.id,
@@ -74,10 +78,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (guardado) {
             setProfile(guardado);
             setIsLoadingSession(false);
-            api.me().then(setProfile).catch((e) => { if (!(e instanceof ApiError && e.status === 401)) console.warn("No se pudo renovar el perfil", e); });
+            loadProfile().then(setProfile).catch((e) => { if (!(e instanceof ApiError && e.status === 401)) console.warn("No se pudo renovar el perfil", e); });
             return;
           }
-          setProfile(await api.me());
+          setProfile(await loadProfile());
         }
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) await session.setToken(null);
@@ -92,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const establish = useCallback(async (s: sb.AuthSession) => {
     await session.setToken(s.accessToken);
     await session.setRefreshToken(s.refreshToken);
-    try { setProfile(await api.me()); } catch (e) { await session.setToken(null); throw e; }
+    try { setProfile(await loadProfile()); } catch (e) { await session.setToken(null); throw e; }
   }, []);
 
   // Renovación automática del token ante un 401 (Supabase).
@@ -137,7 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (baseUrl) await session.setBaseUrl(baseUrl);
     await session.setToken(token.trim());
     try {
-      setProfile(await api.me());
+      setProfile(await loadProfile());
     } catch (e) {
       await session.setToken(null);
       throw e;
@@ -154,6 +158,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return null;
     }
+  }, []);
+
+  // Si la persona viaja con la app abierta, al volver a ella se actualiza la zona horaria.
+  const zoneRef = useRef<string | null>(null);
+  zoneRef.current = profile?.timezone ?? null;
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      const zone = deviceTimeZone();
+      if (state === "active" && zone && zoneRef.current && zoneRef.current !== zone) loadProfile().then(setProfile).catch(() => {});
+    });
+    return () => sub.remove();
   }, []);
 
   const value = useMemo<AuthContextType>(

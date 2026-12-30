@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Image, Modal, Pressable, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { Button } from "../v1/ui";
@@ -34,7 +34,11 @@ function look(kind: DialogKind, c: ReturnType<typeof useAppTheme>["colors"]) {
 }
 
 /** Diálogo de EVA: el logo al centro con una insignia que indica de qué se trata, título, motivo y botones. */
-export default function EVADialog({ spec, onResult }: { spec: DialogSpec | null; onResult: (confirmed: boolean) => void }) {
+export default function EVADialog({ spec, onResult, children, confirmDisabled }: {
+  spec: DialogSpec | null; onResult: (confirmed: boolean) => void;
+  /** Contenido extra entre el mensaje y los botones (p. ej. algo que elegir). */
+  children?: React.ReactNode; confirmDisabled?: boolean;
+}) {
   const { colors, isDark } = useAppTheme();
   useEffect(() => {
     if (!spec?.autoCloseMs) return;
@@ -47,9 +51,9 @@ export default function EVADialog({ spec, onResult }: { spec: DialogSpec | null;
 
   return (
     <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={() => onResult(false)}>
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <KeyboardAvoidingView behavior="padding" enabled={!!children} style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
         <Pressable style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: isDark ? "rgba(0,0,0,0.7)" : "rgba(15,8,35,0.6)" }} onPress={() => (asks ? onResult(false) : onResult(true))} accessibilityLabel="Cerrar" />
-        <View accessibilityViewIsModal style={{ width: "100%", maxWidth: 380, borderRadius: 20, backgroundColor: colors.elevated, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 16, alignItems: "center", shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 16 }}>
+        <View accessibilityViewIsModal style={{ width: "100%", maxWidth: 380, maxHeight: "100%", borderRadius: 20, backgroundColor: colors.elevated, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 16, alignItems: "center", shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 16 }}>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: `${l.accent}26`, alignItems: "center", justifyContent: "center" }}>
             <Image source={isDark ? LOGO_DARK : LOGO_LIGHT} style={{ width: 52, height: 52 }} resizeMode="contain" accessibilityIgnoresInvertColors />
             <View style={{ position: "absolute", right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: l.badge, borderWidth: 3, borderColor: colors.elevated, alignItems: "center", justifyContent: "center" }}>
@@ -68,17 +72,18 @@ export default function EVADialog({ spec, onResult }: { spec: DialogSpec | null;
               ))}
             </View>
           ) : null}
+          {children ? <ScrollView keyboardShouldPersistTaps="handled" style={{ alignSelf: "stretch", flexGrow: 0, flexShrink: 1, marginTop: 14 }} contentContainerStyle={{ gap: 8 }}>{children}</ScrollView> : null}
           {spec.autoCloseMs ? null : (
             <View style={{ alignSelf: "stretch", flexDirection: asks ? "row" : "column", gap: 8, marginTop: 16 }}>
               {/* Los dos botones miden lo mismo y van rellenos: Cancelar en el color de marca y la acción de riesgo en rojo, así se distinguen por color y no por tamaño. */}
               {asks && <View style={{ flex: 1 }}><Button title={spec.cancelLabel ?? "Cancelar"} variant={spec.kind === "danger" ? "primary" : "secondary"} onPress={() => onResult(false)} /></View>}
               <View style={{ flex: asks ? 1 : undefined }}>
-                <Button title={spec.confirmLabel ?? (asks ? "Confirmar" : "Entendido")} variant={spec.kind === "danger" ? "danger" : "primary"} onPress={() => onResult(true)} />
+                <Button title={spec.confirmLabel ?? (asks ? "Confirmar" : "Entendido")} variant={spec.kind === "danger" ? "danger" : "primary"} disabled={confirmDisabled} onPress={() => onResult(true)} />
               </View>
             </View>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

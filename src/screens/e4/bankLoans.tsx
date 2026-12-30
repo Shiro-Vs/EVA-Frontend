@@ -236,7 +236,6 @@ export function BankLoanPayScreen() {
   const [inst, setInst] = useState<string>("none");
   const [note, setNote] = useState("");
   const [br, setBr] = useState({ principal: "", interest: "", insurance: "", fees: "" });
-  const [shortfall, setShortfall] = useState(false);
 
   useEffect(() => { if (loan.data?.accountId && !accountId) setAccountId(loan.data.accountId); }, [loan.data?.accountId]); // eslint-disable-line react-hooks/exhaustive-deps
   const body = (): BankPaymentBody => {
@@ -249,7 +248,7 @@ export function BankLoanPayScreen() {
   };
   const flow = usePreviewFlow({
     preview: () => api.previewBankPayment(id, body()) as unknown as Promise<Preview>,
-    apply: (token, key) => api.payBankLoan(id, { ...body(), previewToken: token, ...(shortfall ? { acceptReserveShortfall: true } : {}) }, key),
+    apply: (token, key) => api.payBankLoan(id, { ...body(), previewToken: token }, key),
   });
   const t = <T,>(set: (v: T) => void) => (v: T) => { set(v); flow.invalidate(); };
 
@@ -291,9 +290,6 @@ export function BankLoanPayScreen() {
         </Card>
       )}
       {flow.applyError && <Notice tone="err">{flow.applyError}</Notice>}
-      {flow.applyError?.toLowerCase().includes("meta") && (
-        <SwitchRow label="Aceptar aunque deje metas con faltante" value={shortfall} onValueChange={setShortfall} />
-      )}
     </Screen>
   );
 }

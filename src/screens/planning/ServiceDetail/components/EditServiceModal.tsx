@@ -95,7 +95,7 @@ export default function EditServiceModal({ visible, onClose, service, onSuccess 
         />
       )}
       <OptionalAccountPicker label="Cuenta con la que sueles pagarlo" value={preferred} onChange={setPreferred} inline />
-      <CategoryPicker label="Categoría (para presupuestos)" value={categoryId} onChange={setCategoryId} inline />
+      <CategoryPicker label="Categoría (para presupuestos)" kind="expense" value={categoryId} onChange={setCategoryId} inline />
       <ServiceStylePicker icon={style.icon} color={style.color} onChange={setStyle} />
       {error && name.trim() ? <Text style={{ color: colors.expenseStrong, fontFamily: fonts.family.regular, fontSize: 12, marginTop: 12 }}>{error}</Text> : null}
       <View style={{ height: 8 }} />
