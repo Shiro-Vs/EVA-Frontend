@@ -12,6 +12,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, shiftIsoDays } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { collectOperations } from "../../utils/operationPages";
 import { SkeletonList } from "../../components/common/Skeleton";
 
 const WEEKDAY = ["D", "L", "M", "X", "J", "V", "S"];
@@ -74,7 +75,7 @@ export function DailyReportView({
   const fromDate = shiftIsoDays(date, -6);
 
   const opsQ = useAsync(
-    async () => ({ of: date, items: (await api.operations({ from: fromDate, to: date, limit: 200 })).items }),
+    async () => ({ of: date, items: (await collectOperations({ from: fromDate, to: date }, 200, 25)).items }),
     [fromDate, date, refreshKey],
     { cached: true },
   );

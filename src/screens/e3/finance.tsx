@@ -2,10 +2,9 @@ import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Category, CategoryKind, OperationItem } from "../../api/types";
-import { AccountPicker, CategoryPicker, Choice, FlowResult, MoneyField, PreviewFooter, usePreviewFlow } from "../../components/v1/forms";
+import { CategoryPicker, PreviewFooter, usePreviewFlow } from "../../components/v1/forms";
 import { Button, Card, Chip, Empty, ErrorBox, Field, MenuRow, Money, Notice, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import BottomSheet from "../../components/common/BottomSheet";
 import {
@@ -19,11 +18,12 @@ import { useDialog } from "../../context/DialogContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
+import { useOperationPages } from "../../hooks/useOperationPages";
 import { useHorizontalSwipe } from "../../hooks/useHorizontalSwipe";
 import { adaptColor, muteColor } from "../../utils/color";
 import { humanDate } from "../../utils/dates";
 import { clearDismissedUncategorized, dismissUncategorized, getDismissedUncategorized, undismissUncategorized } from "../../utils/dismissedUncategorized";
-import { formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { formatSoles } from "../../utils/money";
 import { SkeletonList } from "../../components/common/Skeleton";
 
 interface CatFormState {
@@ -854,77 +854,9 @@ export function CategoriesScreen() {
   );
 }
 
-/** Reglas de clasificación: lista y alta con las condiciones que acepta el backend. */
-export function RulesScreen() {
-  const router = useRouter();
-  const rules = useAsync(() => api.rules(), []);
-  useFocusReload(rules.reload);
-  const act = useSubmit(async (_k: string, id: string, a: "archive" | "restore") => (a === "archive" ? api.archiveRule(id) : api.restoreRule(id)));
-  return (
-    <Screen title="Reglas" subtitle="Tus reglas mandan; gana la de menor prioridad" footer={<Button title="Nueva regla" icon="add" onPress={() => router.push("/rules/new" as never)} />}>
-      {rules.loading && !rules.data ? <SkeletonList /> : rules.error ? <ErrorBox message={rules.error} onRetry={rules.reload} /> : (rules.data ?? []).length === 0 ? (
-        <Empty icon="funnel-outline" title="Sin reglas" text="Una regla asigna o sugiere una categoría según cuenta, dirección, importe o texto." />
-      ) : (rules.data ?? []).map((r) => (
-        <Card key={r.id} row style={{ opacity: r.status === "archived" ? 0.6 : 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Txt bold>{r.name}</Txt>
-              <Txt size={12} muted>Prioridad {r.priority} · {r.action === "assign" ? "asigna" : "sugiere"} «{r.category.name}»</Txt>
-              <Txt size={12} muted>{[r.direction === "income" ? "ingreso" : r.direction === "expense" ? "gasto" : null, r.textContains ? `contiene «${r.textContains}»` : null, r.amountMin ? `desde S/ ${r.amountMin}` : null, r.amountMax ? `hasta S/ ${r.amountMax}` : null].filter(Boolean).join(" · ")}</Txt>
-            </View>
-            <Button title={r.status === "active" ? "Archivar" : "Restaurar"} variant="secondary" size="small" onPress={async () => { if (await act.submit(r.id, r.status === "active" ? "archive" : "restore")) void rules.reload(); }} />
-          </View>
-        </Card>
-      ))}
-      {act.error && <Notice tone="err">{act.error}</Notice>}
-    </Screen>
-  );
-}
-
-export function RuleNewScreen() {
-  const router = useRouter();
-  const [name, setName] = useState("");
-  const [priority, setPriority] = useState("100");
-  const [direction, setDirection] = useState<"any" | "income" | "expense">("any");
-  const [account, setAccount] = useState<string | null>(null);
-  const [useAccount, setUseAccount] = useState(false);
-  const [text, setText] = useState("");
-  const [min, setMin] = useState("");
-  const [max, setMax] = useState("");
-  const [action, setAction] = useState<"assign" | "suggest">("assign");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const save = useSubmit(async () => api.createRule({
-    name: name.trim(), priority: Number.parseInt(priority, 10) || 0, action, categoryId: categoryId!,
-    ...(direction !== "any" ? { direction } : {}), ...(useAccount && account ? { accountId: account } : {}), ...(text.trim() ? { textContains: text.trim() } : {}),
-    ...(normalizeMoneyInput(min) ? { amountMin: normalizeMoneyInput(min)! } : {}), ...(normalizeMoneyInput(max) ? { amountMax: normalizeMoneyInput(max)! } : {}),
-  }));
-  const hasCondition = direction !== "any" || (useAccount && !!account) || !!text.trim() || !!normalizeMoneyInput(min) || !!normalizeMoneyInput(max);
-  return (
-    <Screen title="Nueva regla" footer={<Button title="Crear regla" busy={save.busy} disabled={!name.trim() || !categoryId || !hasCondition} onPress={async () => { if (await save.submit()) router.back(); }} />}>
-      <Card>
-        <Field label="Nombre" value={name} onChangeText={(v) => { setName(v); save.resetKey(); }} placeholder="Netflix" autoCapitalize="sentences" />
-        <Field label="Prioridad (menor número gana)" value={priority} onChangeText={setPriority} keyboardType="number-pad" />
-        <Txt size={12} muted style={{ marginBottom: 8 }}>CONDICIONES (al menos una)</Txt>
-        <Choice label="Dirección" value={direction} onChange={setDirection} options={[{ id: "any", label: "Cualquiera" }, { id: "expense", label: "Gasto" }, { id: "income", label: "Ingreso" }]} />
-        <Field label="El texto contiene" value={text} onChangeText={setText} placeholder="netflix" />
-        <MoneyField label="Importe mínimo" value={min} optional onChange={setMin} />
-        <MoneyField label="Importe máximo" value={max} optional onChange={setMax} />
-        <Choice label="Cuenta" value={useAccount ? "one" : "any"} onChange={(v) => setUseAccount(v === "one")} options={[{ id: "any", label: "Cualquiera" }, { id: "one", label: "Una en particular" }]} />
-        {useAccount && <AccountPicker label="Cuenta" value={account} onChange={setAccount} />}
-      </Card>
-      <Card>
-        <Choice label="Acción" value={action} onChange={setAction} options={[{ id: "assign", label: "Asignar la categoría" }, { id: "suggest", label: "Solo sugerirla" }]} />
-        <CategoryPicker label="Categoría" kind={direction === "any" ? undefined : direction} value={categoryId} onChange={setCategoryId} allowNone={false} />
-      </Card>
-      {!hasCondition && <Notice tone="warn">Agrega al menos una condición.</Notice>}
-      {save.error && <Notice tone="err">{save.error}</Notice>}
-    </Screen>
-  );
-}
-
 /** Movimientos sin categoría: elegir una a mano, omitir los que no quieras categorizar o clasificarlos con tus reglas. */
 export function ClassifyScreen() {
-  const list = useAsync(() => api.operations({ uncategorized: "true", limit: 100 }), []);
+  const list = useOperationPages({ uncategorized: "true" });
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [showDismissed, setShowDismissed] = useState(false);
   const reloadAll = () => {
@@ -942,7 +874,7 @@ export function ClassifyScreen() {
     return api.patchOperation(o.id, { categoryId: picked[o.id] ?? null }, d.version);
   });
 
-  const allItems = list.data?.items ?? [];
+  const allItems = list.items;
   const pendingItems = allItems.filter((o) => !dismissed.has(o.id));
   const omittedItems = allItems.filter((o) => dismissed.has(o.id));
   const shown = showDismissed ? allItems : pendingItems;
@@ -1002,7 +934,7 @@ export function ClassifyScreen() {
           onPress={async () => { setDismissed(await dismissUncategorized(pendingItems.map((x) => x.id))); }}
         />
       )}
-      {list.loading && !list.data ? <SkeletonList /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : shown.length === 0 ? (
+      {list.loading && !list.ready ? <SkeletonList /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : shown.length === 0 ? list.hasMore ? null : (
         <Empty icon="checkmark-done-outline" title="Todo al día" text={omittedItems.length > 0 ? `Omitiste ${omittedItems.length} ${omittedItems.length === 1 ? "movimiento" : "movimientos"} sin categoría.` : "No hay movimientos sin categoría."} />
       ) : shown.map((o) => {
         const isOmitted = dismissed.has(o.id);
@@ -1031,6 +963,8 @@ export function ClassifyScreen() {
           </Card>
         );
       })}
+      {list.hasMore && <Button title="Ver más" variant="secondary" icon="chevron-down" busy={list.loadingMore} onPress={() => { void list.loadMore(); }} />}
+      {list.moreError && <Notice tone="err">{list.moreError}</Notice>}
       {omittedItems.length > 0 && (
         <View style={{ gap: 8 }}>
           <Button

@@ -1,6 +1,7 @@
 import "../global.css";
 import React, { useEffect, useState } from "react";
 import { Stack } from "expo-router";
+import { guardScreen } from "../src/components/common/ErrorBoundary";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as SplashScreen from "expo-splash-screen";
@@ -18,6 +19,9 @@ import { ModulesProvider } from "../src/context/ModulesContext";
 import { LockProvider } from "../src/security/LockGate";
 import { useReminderSync } from "../src/notifications/useReminderSync";
 import { UpdatePrompt } from "../src/updates/UpdatePrompt";
+
+// Si falla algo que envuelve a toda la app, expo-router muestra esto en vez de cerrarse.
+export { RootErrorBoundary as ErrorBoundary } from "../src/components/common/ErrorBoundary";
 
 // Prevenir que el splash screen nativo se oculte automáticamente
 SplashScreen.preventAutoHideAsync();
@@ -74,7 +78,7 @@ function RootLayoutContent() {
         <OfflineBanner />
         <UpdatePrompt />
         {/* Fondo del tema en cada pantalla: sin esto, durante la transición se ve un fondo blanco/negro que «parpadea». */}
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: "slide_from_right", animationDuration: 200 }}>
+        <Stack screenLayout={guardScreen} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: "slide_from_right", animationDuration: 200 }}>
           <Stack.Protected guard={!user}>
             <Stack.Screen name="index" />
             <Stack.Screen name="register" />
@@ -142,6 +146,7 @@ function RootLayoutContent() {
             <Stack.Screen name="reports/snapshot/[id]" />
             <Stack.Screen name="rules/index" />
             <Stack.Screen name="rules/new" />
+            <Stack.Screen name="rules/[id]" />
             <Stack.Screen name="seat/[id]/index" />
             <Stack.Screen name="seat/[id]/quota" />
             <Stack.Screen name="seat/[id]/courtesy" />

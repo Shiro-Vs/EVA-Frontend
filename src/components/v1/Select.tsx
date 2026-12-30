@@ -21,7 +21,7 @@ export interface SelectQuickAdd<T extends string = string> {
 }
 
 /** Campo de selección: muestra lo elegido y abre una hoja con la lista (o se despliega en línea con `inline`, ideal dentro de modales). */
-export function SelectField<T extends string>({ label, value, options, onChange, placeholder = "Elegir…", clearLabel, onClear, inline, quickAdd }: {
+export function SelectField<T extends string>({ label, value, options, onChange, placeholder = "Elegir…", clearLabel, onClear, inline, quickAdd, more }: {
   label?: string; value: T | null; options: Array<SelectOption<T>>; onChange: (v: T) => void; placeholder?: string;
   /** Si se indica, la lista incluye una primera fila (p. ej. «Ninguna») que llama a `onClear`. */
   clearLabel?: string; onClear?: () => void;
@@ -29,6 +29,8 @@ export function SelectField<T extends string>({ label, value, options, onChange,
   inline?: boolean;
   /** Acción rápida dentro de la lista para crear una opción nueva (ej. «Agregar persona») sin salir del formulario. */
   quickAdd?: SelectQuickAdd<T>;
+  /** La lista llega por tandas: botón al final para traer la siguiente sin cerrar la hoja. */
+  more?: { label: string; busy: boolean; error?: string | null; onPress: () => void };
 }) {
   const { colors } = useAppTheme();
   const [open, setOpen] = useState(false);
@@ -152,6 +154,14 @@ export function SelectField<T extends string>({ label, value, options, onChange,
       {clearLabel && onClear && <Row label={clearLabel} selected={value === null} onPress={() => pick(onClear)} muted />}
       {shown.map((o) => <Row key={o.id} label={o.label} hint={o.hint} icon={o.icon} color={o.color} indent={o.indent} selected={o.id === value} onPress={() => pick(() => onChange(o.id))} />)}
       {shown.length === 0 && !adding && <Text style={{ color: colors.textSecondary, fontFamily: "Asap", padding: 16, textAlign: "center" }}>Sin resultados.</Text>}
+      {more && !adding && (
+        <>
+          {more.error ? <Text accessibilityRole="alert" style={{ color: colors.expenseStrong, fontFamily: "Asap", fontSize: 12.5, textAlign: "center", paddingTop: 8 }}>{more.error}</Text> : null}
+          <TouchableOpacity onPress={more.onPress} disabled={more.busy} activeOpacity={0.75} accessibilityRole="button" style={{ minHeight: 46, alignItems: "center", justifyContent: "center" }}>
+            {more.busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={{ color: colors.primary, fontFamily: "AsapBold", fontSize: 14 }}>{more.label}</Text>}
+          </TouchableOpacity>
+        </>
+      )}
     </>
   );
 

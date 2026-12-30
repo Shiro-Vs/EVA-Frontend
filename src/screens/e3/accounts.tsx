@@ -4,12 +4,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { CardStatement, CreditDetails, Occurrence } from "../../api/types";
 import { AccountPicker, CategoryPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
+import { OperationSelect } from "../../components/v1/OperationSelect";
 import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDialog } from "../../context/DialogContext";
 import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
+import { useOperationPages } from "../../hooks/useOperationPages";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
 import { SkeletonScreen } from "../../components/common/Skeleton";
@@ -201,7 +203,7 @@ export function StatementScreen() {
   const router = useRouter();
   const dialog = useDialog();
   const st = useAsync(() => api.cardStatement(id), [id]);
-  const ops = useAsync(() => api.operations({ kind: "transfer", limit: 100 }), []);
+  const ops = useOperationPages(st.data ? { kind: "transfer", status: "confirmed", accountId: st.data.accountId } : null);
   useFocusReload(() => { void st.reload(); void ops.reload(); });
   const [refreshing, setRefreshing] = useState(false);
   const [opId, setOpId] = useState<string | null>(null);
@@ -211,7 +213,6 @@ export function StatementScreen() {
   if (st.loading && !st.data) return <Screen title="Estado de cuenta"><SkeletonScreen /></Screen>;
   if (st.error || !st.data) return <Screen title="Estado de cuenta"><ErrorBox message={st.error ?? "No se encontró el estado de cuenta."} onRetry={st.reload} /></Screen>;
   const s = st.data;
-  const hereTo = (ops.data?.items ?? []).filter((o) => o.toAccountId === s.accountId && o.status === "confirmed" && !s.payments.some((p) => p.operationId === o.id));
   const onRefresh = async () => {
     setRefreshing(true);
     try { await Promise.all([st.reload(), ops.reload()]); } finally { setRefreshing(false); }
@@ -253,8 +254,15 @@ export function StatementScreen() {
       ))}
       {s.status !== "void" && (
         <Card>
-          <Choice select label="Vincular una transferencia a esta tarjeta" value={opId} onChange={(v) => { setOpId(v); link.resetKey(); }} options={hereTo.map((o) => ({ id: o.id, label: `${humanDate(o.occurredOn)} · ${formatSoles(o.amount)}`, hint: o.description || undefined }))} />
-          {hereTo.length === 0 && <Txt size={12} muted>No hay transferencias hacia esta tarjeta por vincular.</Txt>}
+          <OperationSelect
+            label="Vincular una transferencia a esta tarjeta"
+            value={opId}
+            onChange={(v) => { setOpId(v); link.resetKey(); }}
+            pages={ops}
+            filter={(o) => o.toAccountId === s.accountId && !s.payments.some((p) => p.operationId === o.id)}
+            hint={(o) => o.description || undefined}
+            emptyText="No hay transferencias hacia esta tarjeta por vincular."
+          />
           <Button title="Vincular pago" busy={link.busy} disabled={!opId} onPress={async () => { if (await link.submit()) { setOpId(null); void st.reload(); } }} />
           {cmpMoney(s.remaining, "0.00") > 0 && (
             <Button
@@ -661,7 +669,7 @@ export function OccurrenceScreen() {
   const dialog = useDialog();
   const pend = useAsync(() => api.recurringPending(0), []);
   const occ = (pend.data?.due ?? []).find((o) => o.id === id);
-  const ops = useAsync(() => api.operations({ limit: 60 }), []);
+  const ops = useOperationPages(occ ? { kind: occ.kind, status: "confirmed" } : null);
   useFocusReload(() => { void pend.reload(); void ops.reload(); });
   const [mode, setMode] = useState<"confirm" | "link">("confirm");
   const [amount, setAmount] = useState("");
@@ -696,18 +704,12 @@ export function OccurrenceScreen() {
         </Card>
       ) : (
         <Card>
-          <Choice
-            select
+          <OperationSelect
             label="Movimiento ya registrado"
             value={opId}
             onChange={setOpId}
-            options={(ops.data?.items ?? [])
-              .filter((o) => o.kind === occ.kind && o.status === "confirmed")
-              .map((o) => ({
-                id: o.id,
-                label: `${humanDate(o.occurredOn)} · ${formatSoles(o.amount.replace("-", ""))}`,
-                hint: [o.accountName || null, o.description || null].filter(Boolean).join(" · ") || undefined,
-              }))}
+            pages={ops}
+            hint={(o) => [o.accountName || null, o.description || null].filter(Boolean).join(" · ") || undefined}
           />
           <Button title="Vincular" busy={link.busy} disabled={!opId} onPress={async () => {
             const res = await link.submit();

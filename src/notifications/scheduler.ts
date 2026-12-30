@@ -91,7 +91,6 @@ export async function syncReminders(now = new Date()): Promise<{ scheduled: numb
   await ensureChannel(N);
   const data = await api.reminders(14);
   const existing = (await N.getAllScheduledNotificationsAsync())
-    .filter((n) => !n.identifier.startsWith("eva:test:"))
     .map((n) => ({ identifier: n.identifier, body: n.content.body ?? null }));
   const plan = planNotifications(data.enabled ? data.items : [], existing, now);
   for (const id of plan.cancel) await N.cancelScheduledNotificationAsync(id);
@@ -112,46 +111,6 @@ export async function syncReminders(now = new Date()): Promise<{ scheduled: numb
     });
   }
   return { scheduled: plan.schedule.length, cancelled: plan.cancel.length, total: plan.desired };
-}
-
-/** Cuántos recordatorios de EVA están realmente programados ahora mismo en el sistema operativo. */
-export async function scheduledCount(): Promise<number> {
-  if (!supported()) return 0;
-  const N = await lazy();
-  const all = await N.getAllScheduledNotificationsAsync();
-  return all.filter((n) => n.identifier.startsWith("eva:") && !n.identifier.startsWith("eva:test:")).length;
-}
-
-/** TEMPORAL: programa una notificación de prueba local para verificar banner, sonido y navegación al tocarla. */
-export async function scheduleTestNotification(opts: {
-  title?: string;
-  body: string;
-  route: string;
-  delaySeconds: number;
-}): Promise<string> {
-  if (!supported()) throw new Error("Las notificaciones solo funcionan en la app instalada en tu teléfono.");
-  const perm = await requestPermission();
-  if (perm !== "granted") throw new Error("Activa el permiso de notificaciones para poder probarlas.");
-  const N = await lazy();
-  await ensureChannel(N);
-  const identifier = `eva:test:${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const seconds = Math.max(1, Math.round(opts.delaySeconds));
-  await N.scheduleNotificationAsync({
-    identifier,
-    content: {
-      title: opts.title ?? "EVA",
-      body: opts.body,
-      sound: "default",
-      data: { route: opts.route },
-    },
-    trigger: {
-      type: N.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds,
-      repeats: false,
-      ...(Platform.OS === "android" ? { channelId: CHANNEL_ID } : {}),
-    },
-  });
-  return identifier;
 }
 
 /** Al cerrar sesión no debe quedar ningún aviso de esa cuenta en el teléfono (RN-OF04). */

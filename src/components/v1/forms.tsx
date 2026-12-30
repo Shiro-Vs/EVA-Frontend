@@ -70,14 +70,14 @@ export function AccountPicker({ label = "Cuenta", value, onChange, exclude, excl
 }
 
 /** Cuenta opcional (p. ej. la cuenta con la que se suele pagar un servicio): permite elegir «Ninguna». */
-export function OptionalAccountPicker({ label = "Cuenta", value, onChange, inline }: { label?: string; value: string | null; onChange: (id: string | null) => void; inline?: boolean }) {
+export function OptionalAccountPicker({ label = "Cuenta", value, onChange, inline, noneLabel = "Ninguna" }: { label?: string; value: string | null; onChange: (id: string | null) => void; inline?: boolean; noneLabel?: string }) {
   const accounts = useAsync(() => api.accounts(), [], { cached: true });
-  const list = (accounts.data ?? []).filter((a) => a.status === "active");
+  const list = (accounts.data ?? []).filter((a) => a.status === "active" || a.id === value); // la ya elegida se muestra aunque se haya archivado
   if (accounts.loading && !accounts.data) return <Loading />;
   if (accounts.error) return <Notice tone="err">{accounts.error}</Notice>;
   return (
-    <SelectField label={label} value={value} onChange={(v) => onChange(v)} placeholder="Ninguna" clearLabel="Ninguna" onClear={() => onChange(null)} inline={inline}
-      options={list.map((a) => ({ id: a.id, label: a.name, hint: formatSoles(a.balance) }))} />
+    <SelectField label={label} value={value} onChange={(v) => onChange(v)} placeholder={noneLabel} clearLabel={noneLabel} onClear={() => onChange(null)} inline={inline}
+      options={list.map((a) => ({ id: a.id, label: a.name, hint: a.status === "active" ? formatSoles(a.balance) : "Archivada" }))} />
   );
 }
 
@@ -346,6 +346,7 @@ export function CategoryPicker({
   allowNone = true,
   inline,
   kind,
+  noneLabel = "Sin categoría",
 }: {
   label?: string;
   value: string | null;
@@ -353,6 +354,7 @@ export function CategoryPicker({
   allowNone?: boolean;
   inline?: boolean;
   kind?: "income" | "expense";
+  noneLabel?: string;
 }) {
   const { colors } = useAppTheme();
   const cats = useAsync(() => api.categories("active"), [], { cached: true });
@@ -388,8 +390,8 @@ export function CategoryPicker({
         label={label}
         value={value}
         onChange={(v) => onChange(v)}
-        placeholder="Sin categoría"
-        clearLabel={allowNone ? "Sin categoría" : undefined}
+        placeholder={noneLabel}
+        clearLabel={allowNone ? noneLabel : undefined}
         onClear={allowNone ? () => onChange(null) : undefined}
         inline={inline}
         options={opts}
