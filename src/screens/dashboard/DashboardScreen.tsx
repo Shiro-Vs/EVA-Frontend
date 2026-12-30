@@ -371,6 +371,7 @@ export default function DashboardScreen() {
             consumption={flow.consumption}
             net={flow.net}
             byCategory={byCategory}
+            results={monthly.data?.results}
             hidden={hidden}
             onOpenReports={() => go("/reports")}
           />
