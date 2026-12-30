@@ -7,7 +7,6 @@ import { api, errorMessage } from "../../api/client";
 import type { Account, OperationItem } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
 import { ReorderableBankCards } from "../../components/v1/ReorderableBankCards";
-import { SelectField } from "../../components/v1/Select";
 import { Button, Chip, Empty, ErrorBox, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
@@ -17,6 +16,8 @@ import { humanDate, todayLocalIso } from "../../utils/dates";
 import { getDismissedUncategorized } from "../../utils/dismissedUncategorized";
 import { cmpMoney, formatSoles } from "../../utils/money";
 import { SkeletonList } from "../../components/common/Skeleton";
+import { dateFilterLabel, dateRange, NO_DATES } from "../../utils/movementFilters";
+import { ActiveFilters, MovementFilterPanel, type MovementFilterValues } from "./MovementFilters";
 import FreshHighlight from "../../components/common/FreshHighlight";
 
 const HIDE_KEY = "eva_hide_balances";
@@ -25,6 +26,7 @@ const MASK = "S/ ••••";
 const KINDS: Array<[string | undefined, string]> = [[undefined, "Todos"], ["income", "Ingresos"], ["expense", "Gastos"], ["transfer", "Transferencias"]];
 const PAGE = 15;
 const CARD_GAP = 12;
+const NO_FILTERS: MovementFilterValues = { accountId: null, categoryId: null, dates: NO_DATES };
 
 type CardAdvisorResult = {
   best: { accountId: string; name: string; cutoffDate: string; dueDate: string; daysToPay: number } | null;
@@ -49,7 +51,7 @@ export default function MoneyScreen() {
   const summary = useAsync(() => api.summary(), [], { cached: true });
   const uncategorized = useAsync(() => api.operations({ uncategorized: "true", limit: 20 }).catch(() => null), [], { cached: true });
   const [kind, setKind] = useState<string | undefined>(undefined);
-  const [accountId, setAccountId] = useState<string | undefined>(undefined);
+  const [filters, setFilters] = useState<MovementFilterValues>(NO_FILTERS);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [hidden, setHidden] = useState(false);
@@ -104,7 +106,12 @@ export default function MoneyScreen() {
     [creditCount],
   );
 
-  const ops = useAsync(() => api.operations({ limit: PAGE, kind, accountId, q: debouncedSearch || undefined }), [kind, accountId, debouncedSearch], { cached: true });
+  const today = todayLocalIso();
+  // Las transferencias no llevan categoría: ahí ese filtro no se aplica.
+  const categoryId = kind === "transfer" ? null : filters.categoryId;
+  const query = { limit: PAGE, kind, accountId: filters.accountId ?? undefined, categoryId: categoryId ?? undefined, ...dateRange(filters.dates, today), q: debouncedSearch || undefined };
+  const ops = useAsync(() => api.operations(query), [JSON.stringify(query)], { cached: true });
+  const categories = useAsync(async () => (categoryId ? api.categories("active") : null), [!!categoryId], { cached: true }); // solo para el nombre del filtro
   const more = extra && extra.base === ops.data ? extra : null;
   const cursor = more ? more.cursor : ops.data?.nextCursor ?? null;
   useEffect(() => { setMoreError(null); }, [ops.data]);
@@ -134,7 +141,7 @@ export default function MoneyScreen() {
     if (!base || !cursor || loadingMore) return;
     setLoadingMore(true); setMoreError(null);
     try {
-      const r = await api.operations({ limit: PAGE, kind, accountId, q: debouncedSearch || undefined, cursor });
+      const r = await api.operations({ ...query, cursor });
       setExtra((x) => ({ base, items: [...(x?.base === base ? x.items : []), ...r.items], cursor: r.nextCursor }));
     } catch (e) { setMoreError(errorMessage(e)); }
     finally { setLoadingMore(false); }
@@ -142,15 +149,21 @@ export default function MoneyScreen() {
 
   const [showArchived, setShowArchived] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
-  const [showAccountFilter, setShowAccountFilter] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const s = summary.data;
   const excludedCount = list.filter((a) => a.excludeFromTotal).length;
   const includedCount = s ? s.balance.accounts : list.length - excludedCount;
   const items = useMemo(() => [...(ops.data?.items ?? []), ...(more?.items ?? [])], [ops.data, more]);
   const accountById = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.id, a.name])), [accounts.data]);
-  const accountOptions = [{ id: "all", label: "Todas las cuentas" }, ...list.map((a) => ({ id: a.id, label: a.name }))];
+  const patchFilters = (patch: Partial<MovementFilterValues>) => setFilters((f) => ({ ...f, ...patch }));
+  const dateLabel = dateFilterLabel(filters.dates, today);
+  const activeFilters = [
+    ...(filters.accountId ? [{ key: "account", label: accountById.get(filters.accountId) ?? "Cuenta", onRemove: () => patchFilters({ accountId: null }) }] : []),
+    ...(categoryId ? [{ key: "category", label: (categories.data ?? []).flatMap((c) => [c, ...(c.children ?? [])]).find((c) => c.id === categoryId)?.name ?? "Categoría", onRemove: () => patchFilters({ categoryId: null }) }] : []),
+    ...(dateLabel ? [{ key: "date", label: dateLabel, onRemove: () => patchFilters({ dates: NO_DATES }) }] : []),
+  ];
+  const filtered = activeFilters.length > 0;
 
-  const today = todayLocalIso();
   const grouped = useMemo(() => {
     const out: Array<{ date: string; label: string; netCents: bigint; ops: OperationItem[] }> = [];
     const parseC = (v: string) => {
@@ -335,27 +348,26 @@ export default function MoneyScreen() {
           >
             <Ionicons name="search-outline" size={20} color={showSearch || search ? colors.primary : colors.textSecondary} />
           </TouchableOpacity>
-          {list.length > 1 && (
-            <TouchableOpacity
-              onPress={() => setShowAccountFilter((v) => !v)}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel="Filtrar por cuenta"
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: showAccountFilter || accountId ? `${colors.primary}18` : "transparent",
-              }}
-            >
-              <Ionicons name="options-outline" size={20} color={showAccountFilter || accountId ? colors.primary : colors.textSecondary} />
-              {accountId && (
-                <View style={{ position: "absolute", top: 6, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
-              )}
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={() => setShowFilters((v) => !v)}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={showFilters ? "Ocultar filtros" : "Filtrar movimientos"}
+            accessibilityState={{ expanded: showFilters }}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: showFilters || filtered ? `${colors.primary}18` : "transparent",
+            }}
+          >
+            <Ionicons name="options-outline" size={20} color={showFilters || filtered ? colors.primary : colors.textSecondary} />
+            {filtered && (
+              <View style={{ position: "absolute", top: 6, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+            )}
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -383,18 +395,15 @@ export default function MoneyScreen() {
         {KINDS.map(([k, label]) => <FilterChip key={label} label={label} active={kind === k} onPress={() => setKind(k)} />)}
       </ScrollView>
 
-      {list.length > 1 && (showAccountFilter || accountId) && (
-        <View style={{ marginTop: -4, marginBottom: -4 }}>
-          <SelectField value={accountId ?? "all"} options={accountOptions} onChange={(v) => setAccountId(v === "all" ? undefined : v)} />
-        </View>
-      )}
+      {showFilters && <MovementFilterPanel value={filters} onChange={patchFilters} kind={kind} showAccount={list.length > 1 || !!filters.accountId} />}
+      <ActiveFilters items={activeFilters} onClear={() => setFilters(NO_FILTERS)} />
 
       {ops.loading && !ops.data ? <SkeletonList /> : ops.error ? <ErrorBox message={ops.error} onRetry={ops.reload} /> : items.length === 0 ? (
         <Empty
-          icon={debouncedSearch ? "search-outline" : "swap-vertical-outline"}
-          title={debouncedSearch ? "Sin resultados" : "Sin movimientos"}
-          text={debouncedSearch ? `No encontramos movimientos con «${debouncedSearch}».` : "Aquí verás tus ingresos, gastos y transferencias."}
-          action={!debouncedSearch ? <Button title="Registrar movimiento" icon="add" onPress={() => router.push("/operation/new" as never)} /> : undefined}
+          icon={debouncedSearch || filtered ? "search-outline" : "swap-vertical-outline"}
+          title={debouncedSearch || filtered ? "Sin resultados" : "Sin movimientos"}
+          text={debouncedSearch ? `No encontramos movimientos con «${debouncedSearch}»${filtered ? " y los filtros puestos" : ""}.` : filtered ? "No hay movimientos con los filtros puestos." : "Aquí verás tus ingresos, gastos y transferencias."}
+          action={filtered ? <Button title="Quitar filtros" variant="secondary" onPress={() => setFilters(NO_FILTERS)} /> : !debouncedSearch ? <Button title="Registrar movimiento" icon="add" onPress={() => router.push("/operation/new" as never)} /> : undefined}
         />
       ) : (
         <View style={{ gap: 14 }}>

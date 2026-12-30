@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { View } from "react-native";
+import { guardTab } from "../../src/components/common/ErrorBoundary";
 import EVATabBar from "../../src/components/layout/EVATabBar";
 import { useAppTheme } from "../../src/hooks/useAppTheme";
 import QuickAddSheet from "../../src/screens/tabs/QuickAddSheet";
@@ -10,6 +11,7 @@ export default function MainLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Tabs
+        screenLayout={guardTab}
         tabBar={(props) => <EVATabBar {...props} />}
         screenOptions={{
           headerShown: false,

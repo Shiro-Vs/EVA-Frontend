@@ -63,6 +63,7 @@ export const api = {
     post<{ suggestions: T.SmartCategorySuggestion[]; autoAssign: T.SmartCategorySuggestion | null }>("/categories/suggest", body),
   rules: async (status?: string) => (await get<{ items: T.Rule[] }>("/classification-rules", { status })).items,
   createRule: (body: RuleBody) => post<T.Rule>("/classification-rules", body),
+  patchRule: (id: string, body: Partial<RuleBody>, version: number) => patch<T.Rule>(`/classification-rules/${id}`, body, version),
   archiveRule: (id: string) => post<T.Rule>(`/classification-rules/${id}/archive`),
   restoreRule: (id: string) => post<T.Rule>(`/classification-rules/${id}/restore`),
   suggestCategory: (body: { accountId: string; direction: "income" | "expense"; amount: string; text?: string }) => post<T.Preview>("/classification/suggest", body),

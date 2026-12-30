@@ -8,9 +8,8 @@ import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { humanDate } from "../../utils/dates";
 import { MultiChoice } from "../e4/shared";
 import { useLock } from "../../security/LockGate";
-import { permissionStatus, requestPermission, scheduledCount, syncReminders, type Permission } from "../../notifications/scheduler";
+import { permissionStatus, requestPermission, syncReminders, type Permission } from "../../notifications/scheduler";
 import { SkeletonList } from "../../components/common/Skeleton";
-import { NotificationTestSection } from "../../notifications/NotificationTestSection"; // TEMPORAL: borrar al terminar las pruebas
 
 const isHHMM = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
@@ -67,11 +66,9 @@ export function NotificationsSettingsScreen() {
   const [n, setN] = useState<Preferences["notifications"] | null>(null);
   const [saved, setSaved] = useState(false);
   const [perm, setPerm] = useState<Permission>("undetermined");
-  const [scheduled, setScheduled] = useState<number | null>(null);
 
   const refreshDevice = useCallback(() => {
     permissionStatus().then(setPerm).catch(() => {});
-    scheduledCount().then(setScheduled).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -116,9 +113,6 @@ export function NotificationsSettingsScreen() {
           )}
         </Card>
       )}
-
-      {/* TEMPORAL: quitar apartado de prueba cuando termine la verificación */}
-      <NotificationTestSection discreet={n.discreet} perm={perm} scheduledCount={scheduled} onSyncDone={refreshDevice} />
 
       <Heading>Configuración</Heading>
       <Card>

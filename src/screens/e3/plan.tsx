@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Budget, BudgetStatus } from "../../api/types";
 import { AccountPicker, CategoryPicker, Choice, DateField, MoneyField } from "../../components/v1/forms";
+import { OperationSelect } from "../../components/v1/OperationSelect";
 import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useModules } from "../../context/ModulesContext";
@@ -12,6 +13,7 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
+import { useOperationPages } from "../../hooks/useOperationPages";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
 import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
@@ -399,7 +401,7 @@ export function GoalDetailScreen() {
   const dialog = useDialog();
   const { colors } = useAppTheme();
   const g = useAsync(() => api.goal(id), [id]);
-  const transfers = useAsync(() => api.operations({ kind: "transfer", limit: 30 }), []);
+  const transfers = useOperationPages({ kind: "transfer", status: "confirmed" });
   useFocusReload(() => { void g.reload(); void transfers.reload(); });
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -556,16 +558,12 @@ export function GoalDetailScreen() {
             )
           ) : (
             <>
-              <Choice
-                select
+              <OperationSelect
                 label="Transferencia"
                 value={opId}
                 onChange={(v) => { setOpId(v); link.resetKey(); }}
-                options={(transfers.data?.items ?? []).filter((o) => o.status === "confirmed").map((o) => ({
-                  id: o.id,
-                  label: `${humanDate(o.occurredOn)} · ${formatSoles(o.amount)}`,
-                  hint: [o.accountName && o.toAccountName ? `${o.accountName} → ${o.toAccountName}` : null, o.description || null].filter(Boolean).join(" · ") || undefined,
-                }))}
+                pages={transfers}
+                hint={(o) => [o.accountName && o.toAccountName ? `${o.accountName} → ${o.toAccountName}` : null, o.description || null].filter(Boolean).join(" · ") || undefined}
               />
               <Button title="Vincular" busy={link.busy} disabled={!opId} onPress={async () => { if (await link.submit()) { setOpId(null); void g.reload(); } }} />
               {link.error && <Notice tone="err">{link.error}</Notice>}
