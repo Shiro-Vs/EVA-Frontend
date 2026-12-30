@@ -3,12 +3,13 @@ import { View } from "react-native";
 import { api, errorMessage } from "../../api/client";
 import type { AccountEntry } from "../../api/types";
 import { useRouter } from "expo-router";
-import { Button, Card, Empty, ErrorBox, Heading, Loading, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Empty, ErrorBox, Heading, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 const KIND: Record<string, string> = { opening: "Saldo inicial", income: "Ingreso", expense: "Gasto", transfer: "Transferencia", adjustment: "Ajuste", reversal: "Reversión" };
 
@@ -53,7 +54,7 @@ export default function AccountDetailScreen({ accountId }: { accountId: string }
     }
   };
 
-  if (acc.loading && !acc.data) return <Screen title="Cuenta"><Loading /></Screen>;
+  if (acc.loading && !acc.data) return <Screen title="Cuenta"><SkeletonScreen /></Screen>;
   if (acc.error || !acc.data) return <Screen title="Cuenta"><ErrorBox message={acc.error ?? "No se encontró la cuenta."} onRetry={acc.reload} /></Screen>;
 
   const a = acc.data;
@@ -135,7 +136,7 @@ export default function AccountDetailScreen({ accountId }: { accountId: string }
       )}
 
       <Heading>Movimientos</Heading>
-      {entries.loading && !entries.data ? <Loading /> : entries.error ? <ErrorBox message={entries.error} onRetry={entries.reload} /> : allEntries.length === 0 ? (
+      {entries.loading && !entries.data ? <SkeletonList /> : entries.error ? <ErrorBox message={entries.error} onRetry={entries.reload} /> : allEntries.length === 0 ? (
         <Empty icon="receipt-outline" title="Sin movimientos" text="Aquí verás cada ingreso, gasto y transferencia de esta cuenta." />
       ) : allEntries.map((e) => (
         <RowLink key={e.id} onPress={() => router.push(`/operation/${e.operationId}` as never)}>

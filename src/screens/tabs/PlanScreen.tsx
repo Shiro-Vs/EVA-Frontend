@@ -4,13 +4,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Budget, Goal, Occurrence } from "../../api/types";
-import { Button, Card, Chip, Empty, ErrorBox, Heading, Loading, Money, Notice, RowLink, Screen, SeeAll, SummaryTile, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Heading, Money, Notice, RowLink, Screen, SeeAll, SummaryTile, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { useHorizontalSwipe } from "../../hooks/useHorizontalSwipe";
 import { humanDate } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
+import { SkeletonCards, SkeletonList } from "../../components/common/Skeleton";
+import FillBar from "../../components/common/FillBar";
 
 const PERIOD: Record<Budget["period"], string> = { weekly: "semanal", monthly: "mensual", yearly: "anual" };
 
@@ -126,7 +128,7 @@ export default function PlanScreen() {
       {tab === "budgets" && (
         <>
           {budgets.loading && !budgets.data ? (
-            <Loading />
+            <SkeletonCards />
           ) : budgets.error ? (
             <ErrorBox message={budgets.error} onRetry={budgets.reload} />
           ) : bl.length === 0 ? (
@@ -157,7 +159,7 @@ export default function PlanScreen() {
             </View>
           )}
           {goals.loading && !goals.data ? (
-            <Loading />
+            <SkeletonCards />
           ) : goals.error ? (
             <ErrorBox message={goals.error} onRetry={goals.reload} />
           ) : gl.length === 0 ? (
@@ -182,7 +184,7 @@ export default function PlanScreen() {
       {tab === "recurring" && (
         <>
           {pending.loading && !pending.data && templates.loading && !templates.data ? (
-            <Loading />
+            <SkeletonList />
           ) : pending.error ? (
             <ErrorBox message={pending.error} onRetry={reload} />
           ) : dueList.length === 0 && upcomingList.length === 0 && tl.length === 0 ? (
@@ -251,15 +253,6 @@ export default function PlanScreen() {
   );
 }
 
-function Bar({ pct, color }: { pct: number; color: string }) {
-  const { colors } = useAppTheme();
-  return (
-    <View style={{ height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: colors.border }}>
-      <View style={{ height: "100%", width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: color }} />
-    </View>
-  );
-}
-
 function BudgetCard({ b, onPress }: { b: Budget; onPress: () => void }) {
   const { colors } = useAppTheme();
   const c = b.current;
@@ -275,7 +268,7 @@ function BudgetCard({ b, onPress }: { b: Budget; onPress: () => void }) {
           </View>
           <Txt bold color={tone}>{c.exceeded ? "Excedido" : `${Math.round(pct)}%`}</Txt>
         </View>
-        <Bar pct={pct} color={tone} />
+        <FillBar id={`budget:${b.id}`} pct={pct} color={tone} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 }}>
           <Txt size={12} muted style={{ flexShrink: 1 }}>Gastado {formatSoles(c.spent)} de {formatSoles(c.available)}</Txt>
           <Txt size={12} bold color={c.exceeded ? colors.expenseStrong : colors.text} style={{ flexShrink: 1 }}>{c.exceeded ? `+${formatSoles(c.overBy)}` : `Quedan ${formatSoles(c.remaining)}`}</Txt>
@@ -298,7 +291,7 @@ function GoalCard({ g, onPress }: { g: Goal; onPress: () => void }) {
           </View>
           <Ionicons name={g.achieved ? "checkmark-circle-outline" : "flag-outline"} size={22} color={tone} />
         </View>
-        <Bar pct={g.percent} color={tone} />
+        <FillBar id={`goal:${g.id}`} pct={g.percent} color={tone} achieved={g.achieved} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 }}>
           <Txt size={12} muted style={{ flexShrink: 1 }}>{g.achieved ? "¡Meta cumplida!" : `${g.percent}% completado`}</Txt>
           <Txt size={12} bold style={{ flexShrink: 1 }}>{formatSoles(g.saved)}</Txt>

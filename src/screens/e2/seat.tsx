@@ -5,13 +5,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Courtesy } from "../../api/types";
 import { Choice, DateField, FlowResult, FutureCyclePicker, Label, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, ErrorBox, Field, Heading, Loading, Money, Notice, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Field, Heading, Money, Notice, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, humanRange, isIsoDate } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 const KIND_TEXT: Record<Courtesy["kind"], string> = { cycles: "Por número de ciclos", until_date: "Hasta una fecha", permanent: "Permanente" };
 
@@ -31,7 +32,7 @@ export function SeatScreen() {
   useFocusReload(reload);
   const end = useSubmit(async (key: string, courtesyId: string) => api.endCourtesy(courtesyId, key));
 
-  if (seat.loading && !seat.data) return <Screen title="Plaza"><Loading /></Screen>;
+  if (seat.loading && !seat.data) return <Screen title="Plaza"><SkeletonScreen /></Screen>;
   if (seat.error || !seat.data) return <Screen title="Plaza"><ErrorBox message={seat.error ?? "No se encontró la plaza."} onRetry={seat.reload} /></Screen>;
   const s = seat.data;
   const ending = !!s.endDate;
@@ -162,7 +163,7 @@ export function SeatQuotaScreen() {
   const ready = !!normalizeMoneyInput(quota) && !!from && reason.trim().length > 0;
   const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); flow.invalidate(); };
 
-  if (seat.loading && !seat.data) return <Screen title="Cambiar cuota"><Loading /></Screen>;
+  if (seat.loading && !seat.data) return <Screen title="Cambiar cuota"><SkeletonScreen /></Screen>;
   if (seat.error || !seat.data) return <Screen title="Cambiar cuota"><ErrorBox message={seat.error ?? "No se encontró la plaza."} onRetry={seat.reload} /></Screen>;
   return (
     <Screen title="Cambiar cuota" subtitle={`${seat.data.label} · ahora ${formatSoles(seat.data.quota)}`}

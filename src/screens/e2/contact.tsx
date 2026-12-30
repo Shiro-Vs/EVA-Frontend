@@ -5,13 +5,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Charge, Refund } from "../../api/types";
 import { AccountPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Loading, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, humanRange, isIsoDate } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 /** Convertir deuda de servicio en un préstamo con detalle (la deuda total no cambia). */
 export function ContactConvertScreen() {
@@ -27,7 +28,7 @@ export function ContactConvertScreen() {
     apply: (token, key) => api.convertDebt(id, { obligationIds: ids, reason: reason.trim(), previewToken: token }, key),
   });
 
-  if (st.loading && !st.data) return <Screen title="Convertir en préstamo"><Loading /></Screen>;
+  if (st.loading && !st.data) return <Screen title="Convertir en préstamo"><SkeletonScreen /></Screen>;
   if (st.error || !st.data) return <Screen title="Convertir en préstamo"><ErrorBox message={st.error ?? "No se encontró el contacto."} onRetry={st.reload} /></Screen>;
   return (
     <Screen title="Convertir en préstamo" subtitle={st.data.contact.name}
@@ -61,7 +62,7 @@ export function ContactReceiptsScreen() {
   useFocusReload(list.reload);
   return (
     <Screen title="Cobros" right={undefined}>
-      {list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
+      {list.loading && !list.data ? <SkeletonList /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
         <Empty icon="cash-outline" title="Sin cobros" text="Aquí verás cada cobro registrado a esta persona." />
       ) : (list.data ?? []).map((r) => (
         <RowLink key={r.id} onPress={() => router.push(`/receipt/${r.id}` as never)}>
@@ -93,7 +94,7 @@ export function LoansScreen() {
         />
       }
     >
-      {loans.loading && !loans.data ? <Loading /> : loans.error ? <ErrorBox message={loans.error} onRetry={loans.reload} /> : (loans.data ?? []).length === 0 ? (
+      {loans.loading && !loans.data ? <SkeletonList /> : loans.error ? <ErrorBox message={loans.error} onRetry={loans.reload} /> : (loans.data ?? []).length === 0 ? (
         <Empty icon="swap-horizontal-outline" title="Sin préstamos" text="Registra uno nuevo, o conviértelo desde una deuda de servicio (por ejemplo, al dar de baja a alguien que debe)." />
       ) : (loans.data ?? []).map((l) => {
         const isBorrowed = l.direction === "borrowed";
@@ -130,7 +131,7 @@ export function LoanScreen() {
   const router = useRouter();
   const loan = useAsync(() => api.loan(id), [id]);
   useFocusReload(loan.reload);
-  if (loan.loading && !loan.data) return <Screen title="Préstamo"><Loading /></Screen>;
+  if (loan.loading && !loan.data) return <Screen title="Préstamo"><SkeletonScreen /></Screen>;
   if (loan.error || !loan.data) return <Screen title="Préstamo"><ErrorBox message={loan.error ?? "No se encontró el préstamo."} onRetry={loan.reload} /></Screen>;
   const l = loan.data;
   return (
@@ -236,7 +237,7 @@ export function RefundsScreen() {
   return (
     <Screen title="Devoluciones" right={undefined} footer={<Button title="Nueva devolución de crédito libre" variant="secondary" icon="add" onPress={() => router.push("/refunds/new" as never)} />}>
       <Choice value={status} onChange={setStatus} options={[{ id: "planned", label: "Programadas" }, { id: "paid", label: "Pagadas" }, { id: "cancelled", label: "Canceladas" }, { id: "all", label: "Todas" }]} />
-      {list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
+      {list.loading && !list.data ? <SkeletonList /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : (list.data ?? []).length === 0 ? (
         <Empty icon="return-down-back-outline" title="Sin devoluciones" text="Se programan al dar de baja a alguien con ciclos futuros pagados, o a mano con crédito libre." />
       ) : (list.data ?? []).map((r) => <RefundCard key={r.id} r={r} onChanged={list.reload} />)}
     </Screen>
@@ -259,11 +260,11 @@ export function RefundNewScreen() {
   return (
     <Screen title="Nueva devolución" footer={<Button title="Programar devolución" busy={create.busy} disabled={!ready} onPress={async () => { if (await create.submit()) done("/refunds"); }} />}>
       <Card>
-        {contacts.loading && !contacts.data ? <Loading /> : (
+        {contacts.loading && !contacts.data ? <SkeletonList /> : (
           <Choice select label="Persona" value={contactId} onChange={(v) => { setContactId(v); setReceiptId(null); create.resetKey(); }}
             options={(contacts.data ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, label: c.name, hint: cmpMoney(c.totals.creditFree, "0.00") > 0 ? `libre ${formatSoles(c.totals.creditFree)}` : undefined }))} />
         )}
-        {contactId && (receipts.loading ? <Loading /> : free.length === 0 ? <Notice tone="warn">Esta persona no tiene crédito libre para devolver.</Notice> : (
+        {contactId && (receipts.loading ? <SkeletonList /> : free.length === 0 ? <Notice tone="warn">Esta persona no tiene crédito libre para devolver.</Notice> : (
           <Choice select label="De qué cobro" value={receiptId} onChange={(v) => { setReceiptId(v); create.resetKey(); }}
             options={free.map((r) => ({ id: r.id, label: `${humanDate(r.receivedOn)} · ${formatSoles(r.amount)}`, hint: `libre ${formatSoles(r.free!)}` }))} />
         ))}

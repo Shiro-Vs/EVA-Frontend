@@ -11,6 +11,7 @@ import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput, suggestAllocation } from "../../utils/money";
 import { getAdjustedColor, ServiceIcon } from "../../utils/serviceIcons";
+import { notifySaved, operationIdOf } from "../../utils/saved";
 
 export type ExpenseSubtype = "normal" | "service" | "loan" | "card";
 export type IncomeSubtype = "normal" | "receipt" | "loan";
@@ -152,7 +153,7 @@ export function InlineServicePay({ onDone }: { onDone: () => void }) {
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
       {selected && !selected.currentCyclePaid && (
-        <Button title="Registrar pago de servicio" icon="checkmark-circle-outline" busy={submit.busy} disabled={!ready} onPress={async () => { if (await submit.submit()) onDone(); }} />
+        <Button title="Registrar pago de servicio" icon="checkmark-circle-outline" busy={submit.busy} disabled={!ready} onPress={async () => { const r = await submit.submit(); if (r) { notifySaved(`Pago de servicio registrado · ${formatSoles(normalizeMoneyInput(amount) ?? "0.00")}`, operationIdOf(r)); onDone(); } }} />
       )}
     </View>
   );
@@ -236,7 +237,7 @@ export function InlineCardPay({ onDone }: { onDone: () => void }) {
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
       {selectedCard && (
-        <Button title="Registrar pago de tarjeta" icon="card-outline" busy={submit.busy} disabled={!ready} onPress={async () => { if (await submit.submit()) onDone(); }} />
+        <Button title="Registrar pago de tarjeta" icon="card-outline" busy={submit.busy} disabled={!ready} onPress={async () => { const r = await submit.submit(); if (r) { notifySaved(`Pago de tarjeta registrado · ${formatSoles(normalizeMoneyInput(amount) ?? "0.00")}`, r.id); onDone(); } }} />
       )}
     </View>
   );
@@ -387,7 +388,7 @@ export function InlineLoanExpense({ onDone }: { onDone: () => void }) {
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
       {((activeSource === "person" && selectedLoan) || (activeSource === "bank" && selectedBank)) && (
-        <Button title="Registrar pago de préstamo" icon="checkmark-circle-outline" busy={submit.busy} disabled={!ready} onPress={async () => { if (await submit.submit()) onDone(); }} />
+        <Button title="Registrar pago de préstamo" icon="checkmark-circle-outline" busy={submit.busy} disabled={!ready} onPress={async () => { const r = await submit.submit(); if (r) { notifySaved(`Pago de préstamo registrado · ${formatSoles(normalizeMoneyInput(amount) ?? "0.00")}`, operationIdOf(r)); onDone(); } }} />
       )}
     </View>
   );
@@ -501,7 +502,7 @@ export function InlineContactReceipt({ onDone }: { onDone: () => void }) {
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
       {contactId && (
-        <Button title="Registrar cobro" icon="cash-outline" busy={submit.busy} disabled={!ready} onPress={async () => { if (await submit.submit()) onDone(); }} />
+        <Button title="Registrar cobro" icon="cash-outline" busy={submit.busy} disabled={!ready} onPress={async () => { const r = await submit.submit(); if (r) { notifySaved(`Cobro registrado · ${formatSoles(normalizeMoneyInput(amount) ?? "0.00")}`, operationIdOf(r)); onDone(); } }} />
       )}
     </View>
   );
@@ -581,7 +582,7 @@ export function InlineLoanIncome({ onDone }: { onDone: () => void }) {
 
       {submit.error && <Notice tone="err">{submit.error}</Notice>}
       {selected && (
-        <Button title="Registrar cobro de préstamo" icon="checkmark-circle-outline" busy={submit.busy} disabled={!ready} onPress={async () => { if (await submit.submit()) onDone(); }} />
+        <Button title="Registrar cobro de préstamo" icon="checkmark-circle-outline" busy={submit.busy} disabled={!ready} onPress={async () => { const r = await submit.submit(); if (r) { notifySaved(`Cobro de préstamo registrado · ${formatSoles(normalizeMoneyInput(amount) ?? "0.00")}`, operationIdOf(r)); onDone(); } }} />
       )}
     </View>
   );

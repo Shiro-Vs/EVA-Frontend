@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { CardStatement, CreditDetails, Occurrence } from "../../api/types";
 import { AccountPicker, CategoryPicker, Choice, DateField, FlowResult, MoneyField, PreviewFooter, ReasonField, usePreviewFlow } from "../../components/v1/forms";
-import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Loading, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, Heading, KV, Money, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useDialog } from "../../context/DialogContext";
@@ -12,6 +12,8 @@ import { useDone } from "../../hooks/useDone";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
+import { SkeletonScreen } from "../../components/common/Skeleton";
+import { notifySaved, operationIdOf } from "../../utils/saved";
 
 // ───────────────────────── Conciliación ─────────────────────────
 
@@ -206,7 +208,7 @@ export function StatementScreen() {
   const [voiding, setVoiding] = useState(false);
   const link = useSubmit(async (key: string) => api.linkCardPayment(id, opId!, key));
   const unlink = useSubmit(async (_k: string, pid: string) => api.unlinkCardPayment(pid));
-  if (st.loading && !st.data) return <Screen title="Estado de cuenta"><Loading /></Screen>;
+  if (st.loading && !st.data) return <Screen title="Estado de cuenta"><SkeletonScreen /></Screen>;
   if (st.error || !st.data) return <Screen title="Estado de cuenta"><ErrorBox message={st.error ?? "No se encontró el estado de cuenta."} onRetry={st.reload} /></Screen>;
   const s = st.data;
   const hereTo = (ops.data?.items ?? []).filter((o) => o.toAccountId === s.accountId && o.status === "confirmed" && !s.payments.some((p) => p.operationId === o.id));
@@ -516,7 +518,7 @@ export function RecurringDetailScreen() {
     try { await t.reload(); } finally { setRefreshing(false); }
   };
 
-  if (t.loading && !t.data) return <Screen title="Recurrencia"><Loading /></Screen>;
+  if (t.loading && !t.data) return <Screen title="Recurrencia"><SkeletonScreen /></Screen>;
   if (t.error || !t.data) return <Screen title="Recurrencia"><ErrorBox message={t.error ?? "No se encontró la recurrencia."} onRetry={t.reload} /></Screen>;
   const d = t.data;
   const editNormA = editAmount !== null ? normalizeMoneyInput(editAmount) : null;
@@ -680,7 +682,7 @@ export function OccurrenceScreen() {
   }, key));
   const link = useSubmit(async () => api.linkOccurrence(id, opId!));
   const skip = useSubmit(async () => api.skipOccurrence(id));
-  if (pend.loading && !pend.data) return <Screen title="Ocurrencia"><Loading /></Screen>;
+  if (pend.loading && !pend.data) return <Screen title="Ocurrencia"><SkeletonScreen /></Screen>;
   if (!occ) return <Screen title="Ocurrencia"><Notice tone="info">Esta ocurrencia ya se decidió.</Notice></Screen>;
   const goalConflict = confirm.error?.includes("dinero reservado");
   return (
@@ -692,7 +694,7 @@ export function OccurrenceScreen() {
           <AccountPicker label="Cuenta (si es otra)" value={account} excludeTypes={occ.kind === "income" ? ["credit"] : undefined} onChange={(v) => { setAccount(v); confirm.resetKey(); }} />
           <DateField label="Fecha (si no es la esperada)" value={date} optional onChange={(v) => { setDate(v); confirm.resetKey(); }} />
           {goalConflict && <Button title={accept ? "Aceptado el faltante: confirma de nuevo" : "Aceptar que lo reservado supere el saldo"} variant="secondary" onPress={() => { setAccept(true); confirm.resetKey(); }} />}
-          <Button title="Confirmar y registrar" busy={confirm.busy} disabled={amountInvalid || dateInvalid} onPress={async () => { if (await confirm.submit()) done("/recurring"); }} />
+          <Button title="Confirmar y registrar" busy={confirm.busy} disabled={amountInvalid || dateInvalid} onPress={async () => { const r = await confirm.submit(); if (r) { notifySaved("Movimiento registrado", operationIdOf(r)); done("/recurring"); } }} />
           <Button title="Omitir esta vez" variant="secondary" busy={skip.busy} onPress={async () => { if (await skip.submit()) done("/recurring"); }} />
           {(confirm.error || skip.error) && <Notice tone="err">{confirm.error ?? skip.error}</Notice>}
         </Card>

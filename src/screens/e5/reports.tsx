@@ -6,7 +6,7 @@ import Svg, { Circle } from "react-native-svg";
 import { api, errorMessage } from "../../api/client";
 import type { MonthlyData } from "../../api/types";
 import BottomSheet from "../../components/common/BottomSheet";
-import { Button, Card, Chip, Empty, ErrorBox, Heading, KV, Loading, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Heading, KV, Notice, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
@@ -15,6 +15,7 @@ import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { saveAndShare } from "../../utils/files";
 import { cmpMoney, formatSoles } from "../../utils/money";
 import { DailyReportView } from "./DailyReportView";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 const MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const KIND_LABEL: Record<string, string> = { income: "Ingreso", expense: "Gasto", transfer: "Transferencia", opening: "Saldo inicial", adjustment: "Ajuste", reversal: "Reversión" };
@@ -487,7 +488,7 @@ export function ReportBody({
           />
           {showOps && (
             loadingMovements && !d.operations ? (
-              <Loading />
+              <SkeletonList />
             ) : !d.operations || d.operations.length === 0 ? (
               <Card outlined><Txt size={13} muted>No hay movimientos para mostrar.</Txt></Card>
             ) : (
@@ -744,7 +745,7 @@ export function MonthlyReportScreen() {
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       {[save.error, pdf.error].filter(Boolean).map((e, i) => <Notice key={i} tone="err">{e}</Notice>)}
 
-      {!d && !rep.error ? <Loading /> : rep.error || !d ? <ErrorBox message={rep.error ?? "No se pudo cargar el resumen."} onRetry={rep.reload} /> : (
+      {!d && !rep.error ? <SkeletonList /> : rep.error || !d ? <ErrorBox message={rep.error ?? "No se pudo cargar el resumen."} onRetry={rep.reload} /> : (
         <>
           {d.differsFromLatestSaved === true && (
             <Notice tone="warn">Este mes cambió desde tu última versión guardada. Toca «Guardar» si quieres actualizar una copia.</Notice>
@@ -898,7 +899,7 @@ export function SnapshotScreen() {
     const f = await api.snapshotPdf(id);
     await saveAndShare(f.bytes, f.filename ?? "resumen.pdf", "application/pdf");
   });
-  if (snap.loading && !snap.data) return <Screen title="Versión guardada"><Loading /></Screen>;
+  if (snap.loading && !snap.data) return <Screen title="Versión guardada"><SkeletonScreen /></Screen>;
   if (snap.error || !snap.data) return <Screen title="Versión guardada"><ErrorBox message={snap.error ?? errorMessage({})} onRetry={snap.reload} /></Screen>;
   const s = snap.data;
   return (

@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "../../api/client";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
 import { AccountPicker, CategoryPicker, Choice, ContactPicker, DateField, MoneyField, ReasonField } from "../../components/v1/forms";
-import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Loading, Notice, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Field, Heading, KV, Notice, Screen, Txt } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -16,6 +16,7 @@ import { syncReminders } from "../../notifications/scheduler";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { cmpMoney, formatSoles, normalizeMoneyInput } from "../../utils/money";
 import { openWhatsApp } from "../../utils/share";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 const REMINDER_OPTIONS: Array<{ value: number | null; label: string }> = [
   { value: null, label: "Sin aviso" },
@@ -231,7 +232,7 @@ export function ReceivableDetailScreen() {
     try { await q.reload(); } finally { setRefreshing(false); }
   };
 
-  if (q.loading && !q.data) return <Screen title="Por cobrar"><Loading /></Screen>;
+  if (q.loading && !q.data) return <Screen title="Por cobrar"><SkeletonScreen /></Screen>;
   if (q.error || !q.data) return <Screen title="Por cobrar"><ErrorBox message={q.error ?? "No se encontró esta cuenta."} onRetry={q.reload} /></Screen>;
 
   const r = q.data;

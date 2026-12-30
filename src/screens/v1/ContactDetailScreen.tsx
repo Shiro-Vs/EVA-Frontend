@@ -3,13 +3,14 @@ import { Platform, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { api } from "../../api/client";
-import { Button, Card, Chip, ErrorBox, Heading, KV, LinkRow, Loading, Money, RowLink, Screen, Txt } from "../../components/v1/ui";
+import { Button, Card, Chip, ErrorBox, Heading, KV, LinkRow, Money, RowLink, Screen, Txt } from "../../components/v1/ui";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, humanRange } from "../../utils/dates";
 import { cmpMoney, formatSoles } from "../../utils/money";
 import { openWhatsApp, shareText } from "../../utils/share";
+import { SkeletonScreen } from "../../components/common/Skeleton";
 
 export default function ContactDetailScreen({ contactId }: { contactId: string }) {
   const { colors } = useAppTheme();
@@ -21,7 +22,7 @@ export default function ContactDetailScreen({ contactId }: { contactId: string }
   useFocusReload(reload);
   const [copied, setCopied] = React.useState(false);
 
-  if (st.loading && !st.data) return <Screen title="Contacto"><Loading /></Screen>;
+  if (st.loading && !st.data) return <Screen title="Contacto"><SkeletonScreen /></Screen>;
   if (st.error || !st.data) return <Screen title="Contacto"><ErrorBox message={st.error ?? "No se encontró el contacto."} onRetry={st.reload} /></Screen>;
   const s = st.data;
   const owes = cmpMoney(s.totals.pending, "0.00") > 0;

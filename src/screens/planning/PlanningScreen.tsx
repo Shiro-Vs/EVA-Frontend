@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { Interval, Subscription } from "../../api/types";
 import { EditorialHeaderCard } from "../../components/v1/EditorialHeaderCard";
-import { Button, Empty, ErrorBox, Loading, Screen } from "../../components/v1/ui";
+import { Button, Empty, ErrorBox, Screen } from "../../components/v1/ui";
 import { useModules } from "../../context/ModulesContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync } from "../../hooks/useAsync";
@@ -16,6 +16,7 @@ import { todayLocalIso } from "../../utils/dates";
 import { formatSoles } from "../../utils/money";
 import { getAdjustedColor, ServiceIcon } from "../../utils/serviceIcons";
 import { daysUntil, whenText } from "../dashboard/attention";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 type View_ = "cards" | "list";
 type Filter = "all" | "shared" | "personal" | "archived";
@@ -91,7 +92,7 @@ export default function PlanningScreen() {
     },
   });
 
-  if ((subs.loading && !subs.data) || (summary.loading && !summary.data)) return <Screen title="Servicios" back={false}><Loading /></Screen>;
+  if ((subs.loading && !subs.data) || (summary.loading && !summary.data)) return <Screen title="Servicios" back={false}><SkeletonScreen /></Screen>;
   if (subs.error || summary.error) return <Screen title="Servicios" back={false}><ErrorBox message={(subs.error ?? summary.error)!} onRetry={reload} /></Screen>;
   const s = summary.data;
 
@@ -241,7 +242,7 @@ export default function PlanningScreen() {
       )}
 
       {filter === "archived" && archivedSubs.loading && !archivedSubs.data?.length ? (
-        <Loading />
+        <SkeletonList />
       ) : filter === "archived" && archivedSubs.error ? (
         <ErrorBox message={archivedSubs.error} onRetry={archivedSubs.reload} />
       ) : list.length === 0 ? (

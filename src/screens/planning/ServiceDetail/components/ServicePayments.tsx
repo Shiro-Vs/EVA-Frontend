@@ -2,10 +2,11 @@ import React, { useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Charge, CycleDetail } from "../../../../api/types";
-import { Button, Loading } from "../../../../components/v1/ui";
+import { Button } from "../../../../components/v1/ui";
 import { useAppTheme } from "../../../../hooks/useAppTheme";
 import { humanDate } from "../../../../utils/dates";
 import { cmpMoney, formatSoles } from "../../../../utils/money";
+import { SkeletonList } from "../../../../components/common/Skeleton";
 
 interface ServicePaymentsProps {
   cycles: CycleDetail[] | null;
@@ -19,7 +20,7 @@ interface ServicePaymentsProps {
 export const ServicePayments: React.FC<ServicePaymentsProps> = ({ cycles, loading, shared, canPay = false, onPayCycle }) => {
   const { colors } = useAppTheme();
   const [openId, setOpenId] = useState<string | null>(null);
-  if (!cycles) return loading ? <Loading /> : null;
+  if (!cycles) return loading ? <SkeletonList /> : null;
   if (cycles.length === 0) return <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "Asap", textAlign: "center", paddingVertical: 24 }}>Todavía no hay ciclos para mostrar.</Text>;
 
   const personStatus = (c: Charge) => {

@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { api } from "../../api/client";
 import type { CardId, DashboardCard, LeadKind, Preferences } from "../../api/types";
 import { Choice } from "../../components/v1/forms";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Heading, KV, Loading, Notice, RowLink, Screen, Txt, SwitchRow } from "../../components/v1/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Heading, KV, Notice, RowLink, Screen, Txt, SwitchRow } from "../../components/v1/ui";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
 import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate } from "../../utils/dates";
@@ -12,6 +12,7 @@ import { formatSoles } from "../../utils/money";
 import { MultiChoice } from "../e4/shared";
 import { useLock } from "../../security/LockGate";
 import { permissionStatus, requestPermission, scheduledCount, syncReminders, type Permission } from "../../notifications/scheduler";
+import { SkeletonList } from "../../components/common/Skeleton";
 import { NotificationTestSection } from "../../notifications/NotificationTestSection"; // TEMPORAL: borrar al terminar las pruebas
 
 const isHHMM = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
@@ -78,7 +79,7 @@ export function PanelScreen() {
   useFocusReload(dash.reload);
   return (
     <Screen title="Panel" subtitle={dash.data ? `Al ${humanDate(dash.data.asOf)}` : undefined} right={<Button title="Editar" variant="secondary" size="compact" onPress={() => router.push("/settings/dashboard" as never)} />}>
-      {dash.loading && !dash.data ? <Loading /> : dash.error || !dash.data ? <ErrorBox message={dash.error ?? "No se pudo cargar el panel."} onRetry={dash.reload} /> : dash.data.cards.length === 0 ? (
+      {dash.loading && !dash.data ? <SkeletonList /> : dash.error || !dash.data ? <ErrorBox message={dash.error ?? "No se pudo cargar el panel."} onRetry={dash.reload} /> : dash.data.cards.length === 0 ? (
         <Empty icon="grid-outline" title="Sin tarjetas" text="Elige qué mostrar en «Tarjetas del panel»." />
       ) : dash.data.cards.map((c) => <Card key={c.id}><Txt bold>{c.title}</Txt><CardView c={c} /></Card>)}
     </Screen>
@@ -95,7 +96,7 @@ export function DashboardSettingsScreen() {
   const [saved, setSaved] = useState(false);
   const save = useSubmit(async () => { await api.savePreferences({ dashboard: { cards: cards! } }); setSaved(true); });
   const move = (i: number, d: number) => setCards((cs) => { if (!cs) return cs; const n = [...cs]; const j = i + d; if (j < 0 || j >= n.length) return cs; [n[i], n[j]] = [n[j]!, n[i]!]; setSaved(false); return n; });
-  if (!cards) return <Screen title="Tarjetas del panel">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <Loading />}</Screen>;
+  if (!cards) return <Screen title="Tarjetas del panel">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <SkeletonList />}</Screen>;
   return (
     <Screen title="Tarjetas del panel" subtitle="Activa las que quieras y ordénalas" footer={<Button title="Guardar" busy={save.busy} onPress={save.submit} />}>
       {cards.map((c, i) => (
@@ -167,7 +168,7 @@ export function NotificationsSettingsScreen() {
     await syncReminders().catch(() => {});
     refreshDevice();
   });
-  if (!n) return <Screen title="Avisos">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <Loading />}</Screen>;
+  if (!n) return <Screen title="Avisos">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <SkeletonList />}</Screen>;
   return (
     <Screen title="Avisos" subtitle="EVA nunca envía mensajes a otras personas" footer={<Button title="Guardar" busy={save.busy} disabled={!valid} onPress={save.submit} />}>
       {perm === "unsupported" ? <Notice tone="info">Las notificaciones solo funcionan en la app instalada en tu teléfono.</Notice> : perm !== "granted" && (
@@ -213,7 +214,7 @@ export function NotificationsSettingsScreen() {
       {save.error && <Notice tone="err">{save.error}</Notice>}
 
       <Heading>Lo que te avisaría (próximos 14 días)</Heading>
-      {rem.loading && !rem.data ? <Loading /> : !rem.data?.enabled ? <Txt size={13} muted>Los avisos están apagados.</Txt> : rem.data.items.length === 0 ? <Txt size={13} muted>Nada por avisar.</Txt> : rem.data.items.map((r) => (
+      {rem.loading && !rem.data ? <SkeletonList /> : !rem.data?.enabled ? <Txt size={13} muted>Los avisos están apagados.</Txt> : rem.data.items.length === 0 ? <Txt size={13} muted>Nada por avisar.</Txt> : rem.data.items.map((r) => (
         <Card key={r.id} row>
           <Txt bold size={13}>{r.title}</Txt>
           {r.detail && <Txt size={12}>{r.detail}</Txt>}
@@ -240,7 +241,7 @@ export function GeneralSettingsScreen() {
   const lock = useLock();
   useEffect(() => { if (prefs.data) setP(prefs.data); }, [prefs.data]);
   const save = useSubmit(async () => { await api.savePreferences({ security: p!.security, capture: p!.capture }); setSaved(true); await lock.refresh(); });
-  if (!p) return <Screen title="Bloqueo y captura">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <Loading />}</Screen>;
+  if (!p) return <Screen title="Bloqueo y captura">{prefs.error ? <ErrorBox message={prefs.error} onRetry={prefs.reload} /> : <SkeletonList />}</Screen>;
   const upd = (patch: Partial<Preferences>) => { setP({ ...p, ...patch }); setSaved(false); };
   return (
     <Screen title="Bloqueo y captura" footer={<Button title="Guardar" busy={save.busy} onPress={save.submit} />}>

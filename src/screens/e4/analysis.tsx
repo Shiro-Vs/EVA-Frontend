@@ -10,7 +10,7 @@ import AIFrame from "../../components/common/AIFrame";
 import BottomSheet from "../../components/common/BottomSheet";
 import GeminiMark from "../../components/common/GeminiMark";
 import RichText from "../../components/common/RichText";
-import { Button, Card, Empty, ErrorBox, Field, Heading, KV, Loading, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
+import { Button, Card, Empty, ErrorBox, Field, Heading, KV, Notice, RowLink, Screen, SwitchRow, Txt } from "../../components/v1/ui";
 import { useDialog } from "../../context/DialogContext";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAsync, useSubmit } from "../../hooks/useAsync";
@@ -18,6 +18,7 @@ import { useFocusReload } from "../../hooks/useFocusReload";
 import { humanDate, isIsoDate, todayLocalIso } from "../../utils/dates";
 import { formatSoles } from "../../utils/money";
 import { initialScope, presetRange, ScopeForm } from "./shared";
+import { SkeletonList, SkeletonScreen } from "../../components/common/Skeleton";
 
 const scopeOk = (s: AnalysisScope) => isIsoDate(s.from) && isIsoDate(s.to) && s.from <= s.to;
 const scopeText = (s: AnalysisScope) => `${humanDate(s.from)} – ${humanDate(s.to)}`;
@@ -257,7 +258,7 @@ function ConversationView({ chatId }: { chatId?: string }) {
   };
   const fresh = () => { if (chatId) router.replace("/analysis" as never); else { setId(undefined); setLocal([]); setLast(null); setCtx(null); setText(""); setEditingScope(false); } };
 
-  if (chatId && existing.loading && !existing.data) return <Screen title="Análisis con IA"><Loading /></Screen>;
+  if (chatId && existing.loading && !existing.data) return <Screen title="Análisis con IA"><SkeletonScreen /></Screen>;
   if (chatId && (existing.error || !existing.data)) return <Screen title="Análisis con IA"><ErrorBox message={existing.error ?? "No se encontró la conversación."} onRetry={existing.reload} /></Screen>;
 
   const canSend = text.trim().length >= 3 && ok && !send.busy;
@@ -391,7 +392,7 @@ export function SavedAnalysisScreen() {
     if (!(await dialog.confirm({ title: "¿Eliminar este análisis?", message: "Se borra la respuesta guardada y no se puede deshacer.", confirmLabel: "Eliminar", danger: true }))) return;
     try { await api.deleteAnalysis(id); router.replace("/analysis" as never); } catch (e) { await dialog.fail(e, "No se pudo eliminar"); }
   };
-  if (a.loading && !a.data) return <Screen title="Análisis"><Loading /></Screen>;
+  if (a.loading && !a.data) return <Screen title="Análisis"><SkeletonScreen /></Screen>;
   if (a.error || !a.data) return <Screen title="Análisis"><ErrorBox message={a.error ?? "No se encontró."} onRetry={a.reload} /></Screen>;
   return (
     <Screen title="Análisis guardado" subtitle={scopeSummary(a.data.scope)}>
@@ -489,7 +490,7 @@ export function ChatsScreen() {
   return (
     <Screen title="Conversaciones" subtitle="Se guardan sin fecha de vencimiento" footer={<Button title="Nueva conversación" icon="add" onPress={() => router.replace("/analysis" as never)} />}>
       <Notice tone="info">Las conversaciones guardadas permanecen en tu cuenta hasta que las borres. Mantén presionada una conversación para cambiarle el nombre o eliminarla.</Notice>
-      {(chats.loading && !chats.data) || (saved.loading && !saved.data) ? <Loading /> : chats.error || saved.error ? <ErrorBox message={(chats.error ?? saved.error)!} onRetry={() => { void chats.reload(); void saved.reload(); }} /> : empty ? (
+      {(chats.loading && !chats.data) || (saved.loading && !saved.data) ? <SkeletonList /> : chats.error || saved.error ? <ErrorBox message={(chats.error ?? saved.error)!} onRetry={() => { void chats.reload(); void saved.reload(); }} /> : empty ? (
         <Empty icon="chatbubbles-outline" title="Aún no hay conversaciones guardadas" text="Activa «Guardar esta conversación» antes de preguntar, o toca «Guardar» mientras conversas con la IA." />
       ) : (
         <>
