@@ -6,6 +6,8 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { cmpMoney, formatSoles } from "../../utils/money";
 import FillBar from "../../components/common/FillBar";
 import { useReduceMotion } from "../../hooks/useReduceMotion";
+import type { MonthlyData } from "../../api/types";
+import { balanceLines, savingsPercent } from "./balance";
 
 const MASK = "S/ ••••";
 
@@ -22,6 +24,8 @@ interface Props {
   consumption: string;
   net: string;
   byCategory: CategorySliceInput[];
+  /** Resultado completo del mes; falta solo si el reporte no cargó. */
+  results?: MonthlyData["results"];
   hidden: boolean;
   onOpenReports: () => void;
 }
@@ -40,6 +44,7 @@ export default function MonthlyChartCard({
   consumption,
   net,
   byCategory,
+  results,
   hidden,
   onOpenReports,
 }: Props) {
@@ -80,7 +85,9 @@ export default function MonthlyChartCard({
   const expNum = Math.max(0, Number(consumption) || 0);
   const maxBar = Math.max(incNum, expNum, 1);
   const netCmp = cmpMoney(net, "0.00");
-  const savingsPct = incNum > 0 ? Math.round(((incNum - expNum) / incNum) * 100) : null;
+  const savingsPct = savingsPercent(net, income, results?.financialIncome);
+  const lines = results ? balanceLines(results) : [];
+  const sharedCost = results && cmpMoney(results.sharedServices.netCost, "0.00") > 0 ? results.sharedServices.netCost : null;
 
   const size = 148;
   const r = 56;
@@ -186,6 +193,18 @@ export default function MonthlyChartCard({
         <View style={{ gap: 14, paddingVertical: 4 }}>
           <CompareBar label="Ingresos" value={money(income)} ratio={incNum / maxBar} color={colors.incomeStrong} />
           <CompareBar label="Gastos" value={money(consumption)} ratio={expNum / maxBar} color={colors.expenseStrong} />
+          {lines.length > 0 && (
+            <View style={{ gap: 8 }}>
+              {lines.map((l) => (
+                <View key={l.label} style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+                  <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 13, fontFamily: "AsapMedium" }}>{l.label}</Text>
+                  <Text style={{ color: l.adds ? colors.incomeStrong : colors.text, fontSize: 13.5, fontFamily: "AsapSemiBold", fontVariant: ["tabular-nums"] }}>
+                    {hidden ? MASK : `${l.adds ? "+" : "-"}${formatSoles(l.amount)}`}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
             <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: "AsapMedium" }}>
               {netCmp >= 0 ? "Saldo libre del mes" : "Gasto sobre ingresos"}
@@ -204,6 +223,12 @@ export default function MonthlyChartCard({
             </View>
           </View>
         </View>
+      )}
+
+      {tab === "categories" && sharedCost && (
+        <Text style={{ color: colors.textSecondary, fontSize: 12.5, fontFamily: "Asap", lineHeight: 17 }}>
+          {hidden ? "No incluye servicios compartidos." : `No incluye servicios compartidos: ${formatSoles(sharedCost)} a tu cargo.`}
+        </Text>
       )}
     </View>
   );
